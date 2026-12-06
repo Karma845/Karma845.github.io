@@ -1,127 +1,625 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Zip → EPUB Builder</title>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Zip to EPUB Builder</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Shippori+Mincho+B1:wght@600&display=swap">
 <style>
-:root{--bg:#faf8f5;--fg:#2a2623;--mut:#7a726b;--card:#fff;--bd:#e3ddd5;--ac:#b4532a;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1b19;--fg:#ece7e1;--mut:#a39a91;--card:#272421;--bd:#3a3632;--ac:#e08a5e;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#1d1b19;--fg:#ece7e1;--mut:#a39a91;--card:#272421;--bd:#3a3632;--ac:#e08a5e;color-scheme:dark}
-html,body{margin:0}body{background:var(--bg);color:var(--fg);font:16px/1.55 Georgia,'Times New Roman',serif}
-main{max-width:760px;margin:0 auto;padding:28px 18px 60px}h1{font-size:1.7em;margin:.2em 0}p.sub{color:var(--mut);margin:0 0 22px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:18px;margin:16px 0}
-#drop{border:2px dashed var(--bd);text-align:center;padding:38px 16px;cursor:pointer;border-radius:12px}#drop.on{border-color:var(--ac)}
-label{display:block;font:600 .8em system-ui,sans-serif;color:var(--mut);margin:12px 0 4px;text-transform:uppercase;letter-spacing:.04em}
-input[type=text],select{width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg);font:15px system-ui,sans-serif}
-button{background:var(--ac);color:#fff;border:0;border-radius:9px;padding:11px 20px;font:600 15px system-ui,sans-serif;cursor:pointer}button:disabled{opacity:.5}
-.row{display:flex;gap:10px;flex-wrap:wrap}.row>div{flex:1;min-width:200px}
-#thumbs{display:flex;gap:8px;overflow-x:auto;padding:4px 0}#thumbs img{height:90px;border-radius:5px;border:3px solid transparent;cursor:pointer}#thumbs img.c{border-color:var(--ac)}
-#chs{max-height:340px;overflow:auto}#chs div{display:flex;gap:8px;align-items:center;margin:5px 0;font:13px system-ui,sans-serif;color:var(--mut)}#chs input{flex:1}
-#msg{font:14px system-ui,sans-serif;color:var(--mut);margin-top:12px;white-space:pre-wrap}.ok{color:var(--ac)!important}
-</style></head><body><main>
-<h1>Zip → EPUB Builder</h1>
-<p class="sub">Drop a zip with one <b>.txt</b> (or JSON files named <b>ch1, ch2.1, pro, int2, final, ss</b>) plus an <b>image</b> folder. Everything runs in your browser; nothing is uploaded.</p>
-<div id="drop" class="card">Drop your .zip here, or click to choose<input id="f" type="file" accept=".zip" hidden></div>
-<div id="app" hidden>
- <div class="card"><div class="row"><div><label>Book title</label><input type="text" id="t"></div><div><label>Author (optional)</label><input type="text" id="a"></div></div>
-  <label><input type="checkbox" id="cr" checked> Add Credits page at the end</label>
-  <label>Credits – translation link</label><input type="text" id="tl" value="https://cclawtranslations.home.blog/">
-  <label>Import your own CSS (optional – replaces the default stylesheet)</label><input type="file" id="css" accept=".css,text/css">
-  <label><input type="checkbox" id="vol" checked> Remove “Volume N” from chapter titles</label>
-  <label>Cover (click an image) – all images not used inline go on the Illustration page</label><div id="thumbs"></div></div>
- <div class="card"><label>Chapters – edit titles, reorder with ▲ ▼, remove with ✕</label><div id="chs"></div></div>
- <button id="go">Build EPUB</button><div id="msg"></div>
-</div>
-</main>
-<script>
-const $=s=>document.querySelector(s),esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'),enc=new TextEncoder(),dec=new TextDecoder();
-const T=new Uint32Array(256).map((_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n>>>0});
-const crc=b=>{let c=~0;for(let i=0;i<b.length;i++)c=T[(c^b[i])&255]^(c>>>8);return ~c>>>0};
-async function readZip(buf){const v=new DataView(buf),u=new Uint8Array(buf);let e=u.length-22;while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;
- const n=v.getUint16(e+10,true);let p=v.getUint32(e+16,true);const out={};
- for(let i=0;i<n;i++){const m=v.getUint16(p+10,true),cs=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),lo=v.getUint32(p+42,true);
-  const name=dec.decode(u.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;if(name.endsWith('/')||/__MACOSX|\.DS_Store/.test(name))continue;
-  const ln=v.getUint16(lo+26,true),lx=v.getUint16(lo+28,true),d=u.subarray(lo+30+ln+lx,lo+30+ln+lx+cs);
-  out[name]=m===0?d:new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())}
- return out}
-function writeZip(files){const parts=[],cd=[];let off=0;
- for(const [name,data] of files){const nb=enc.encode(name),c=crc(data),h=new DataView(new ArrayBuffer(30)),d=new DataView(new ArrayBuffer(46));
-  h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x800,true);h.setUint32(14,c,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nb.length,true);parts.push(h,nb,data);
-  d.setUint32(0,0x02014b50,true);d.setUint16(4,20,true);d.setUint16(6,20,true);d.setUint16(8,0x800,true);d.setUint32(16,c,true);d.setUint32(20,data.length,true);d.setUint32(24,data.length,true);d.setUint16(28,nb.length,true);d.setUint32(42,off,true);cd.push(d,nb);off+=30+nb.length+data.length}
- const sz=cd.reduce((a,x)=>a+x.byteLength,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,sz,true);e.setUint32(16,off,true);
- return new Blob([...parts,...cd,e],{type:'application/epub+zip'})}
+/* Layout: one narrow-to-wide workbench. Drop zone on top, then settings and cover on the left, chapter order on the right. */
+:root {
+  --bg: #f1f2f6;
+  --surface: #ffffff;
+  --fg: #1b1f2e;
+  --muted: #5b627a;
+  --line: #d8dbe6;
+  --accent: #2f43a6;
+  --accent-fg: #ffffff;
+  --accent-soft: #e3e7fa;
+  --warn: #8a5a00;
+  --warn-bg: #fbf0d6;
+  --err: #a12b2b;
+  --font-display: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12141d; --surface: #1b1e2b; --fg: #e8eaf3; --muted: #9ba2ba; --line: #2d3245;
+    --accent: #93a1f7; --accent-fg: #0e1233; --accent-soft: #272d52;
+    --warn: #f0c878; --warn-bg: #3a2f14; --err: #ff9d9d; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12141d; --surface: #1b1e2b; --fg: #e8eaf3; --muted: #9ba2ba; --line: #2d3245;
+  --accent: #93a1f7; --accent-fg: #0e1233; --accent-soft: #272d52;
+  --warn: #f0c878; --warn-bg: #3a2f14; --err: #ff9d9d; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding-block: 32px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+h1 { font-family: var(--font-display); font-weight: 600; font-size: clamp(1.7rem, 4vw, 2.2rem); line-height: 1.15; margin: 0; text-wrap: balance; }
+h2 { font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; font-weight: 600; }
+.lede { color: var(--muted); margin: 6px 0 0; max-width: 62ch; }
+.lede code, .hint code { font-family: var(--font-mono); font-size: 0.85em; background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; min-width: 0; }
 
-const D=/^-{5,}$/,H=/^(?:(?:[Aa]rc|ARC|[Ee]pisode|EPISODE|[Cc]hapter|CHAPTER|[Pp]art|PART|[Vv]olume|[Bb]ook|[Aa]ct|[Ee]p|[Cc]h)\.?\s*(?:\d+(?:\.\d+)?|[IVXLC]+)(?:\s*[:.\-–—]\s*\S.*|\s+[A-Z“"‘'].*)?|(?:[Pp]rologue|PROLOGUE|[Ee]pilogue|EPILOGUE|[Ii]nterlude|[Aa]fterword|[Ff]inal [Cc]hapter|[Ss]hort [Ss]tory|[Ss]ide [Ss]tory|[Ii]ntermission)(?:\s*[:.\-–—]\s*\S.*)?|\d{1,4}[.:)]?|\d{1,4}[.:)]\s+\S.*)$/,SEP=/^[\*＊◇◆★☆\s]{3,}$/;
-function parseTxt(text,mode){const L=text.replace(/\r/g,'').split('\n'),ch=[];let title='',cur=null,s0=0;
- if(L[1]&&/^={5,}$/.test(L[1].trim())){title=L[0].trim();s0=2}
- const nn=i=>{i++;while(i<L.length&&!L[i].trim())i++;return i};
- for(let i=s0;i<L.length;i++){const t=L[i].trim();if(!t||D.test(t)||/^={5,}$/.test(t))continue;
-  const j=nn(i),isH=mode?(((/^\d/.test(t))?t.length<=100:t.length<=220)&&H.test(t)&&(i===0||!L[i-1].trim())):(j<L.length&&D.test(L[j].trim())&&!t.startsWith('<img'));
-  if(isH){let h=t;if(/^\d{1,4}[.:)]?$/.test(h))h='Chapter '+parseInt(h,10);const m=h.match(/^Chapter (\d+(?:\.\d+)?)\.? (.+?) Ch \1\. (.+)$/);if(m&&m[2]===m[3])h=`Chapter ${m[1]}: ${m[2]}`;const pv=ch[ch.length-1],num=s=>(s.match(/\d+(?:\.\d+)?/)||[])[0],kw=s=>(s.match(/^[A-Za-z]+/)||[''])[0].toLowerCase();
-  if(pv&&!pv.items.length&&num(h)!==undefined&&num(h)===num(pv.title)&&(/^\d/.test(h)||kw(h)===kw(pv.title))){pv.title=/^\d/.test(h)?pv.title+': '+h.replace(/^\d+(?:\.\d+)?[.:)]?\s*/,''):h;cur=pv;continue}
-  cur={title:h,items:[]};ch.push(cur);continue}
-  if(!cur)continue;const g=t.match(/^<img src=\\?"?([^"\\ ]+)/);
-  if(g)cur.items.push({img:g[1]});else if(SEP.test(t))cur.items.push({sep:1});
-  else if(/^<p>.*<\/p>$/.test(t))cur.items.push({h:t.slice(3,-4)});else cur.items.push({p:t.replace(/\\\*/g,'*')})}
- return{title,ch}}
-function jinfo(n){const b=n.split('/').pop().replace(/\.json$/i,''),m=b.match(/^(?:ch)?(\d+)(?:\.(\d+))?$/i);if(m)return{g:'c'+m[1],r:+m[1],part:+(m[2]||0),tag:''};
- const t=b.toLowerCase(),i=t.match(/^int(?:erlude)?[\s_.-]*(\d+)?(?:[._-](\d+))?/);
- if(/^pro/.test(t))return{g:'pro',r:-1,part:0,tag:'pro',name:'Prologue'};
- if(/^final/.test(t))return{g:'final',r:1e5,part:0,tag:'final',name:'Final Chapter'};
- if(/^ss/.test(t))return{g:'ss',r:1e6,part:0,tag:'ss',name:'Short Story'};
- if(i)return{g:'int'+(i[1]||b),r:i[1]?+i[1]+.5:5e4,part:+(i[2]||0),tag:'int',name:'Interlude'};return null}
-function parseJson(files){const nm=Object.keys(files).filter(n=>/\.json$/i.test(n)&&jinfo(n)),groups={};
- nm.sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).sort((a,b)=>jinfo(a).part-jinfo(b).part).forEach(n=>(groups[jinfo(n).g]??=[]).push(n));
- return{title:'',ch:Object.keys(groups).sort((a,b)=>jinfo(groups[a][0]).r-jinfo(groups[b][0]).r).map(k=>{let items=[],title='';const f=jinfo(groups[k][0]);groups[k].forEach(n=>{let r=dec.decode(files[n]),d;
-  try{d=JSON.parse(r)}catch{d=JSON.parse(r.replace(/"(\s*\n\s*")/g,'",$1').replace(/,(\s*\])/g,'$1'))}
-  title||=d.title||'';(d.content||[]).forEach(s=>{s=String(s).trim();if(!s||s==='"')return;const g=s.match(/^\[img\](.+)$/);
-   items.push(g?{img:g[1].trim()}:/^[＊*]$/.test(s)?{sep:1}:{p:s})})});
-  title=title.replace(/^Volume \d+\s+/,'');if(groups[k].length>1)title=title.replace(/\s+\d+$/,'');return{title:title||f.name||'Chapter '+k.slice(1),items,tag:f.tag}})}}
-let S=null;
-async function load(file){msg('Reading zip…');const z=await readZip(await file.arrayBuffer()),imgs={};
- for(const [n,d] of Object.entries(z))if(/\.(jpe?g|png|webp|gif)$/i.test(n))imgs[n.split('/').pop()]=d;
- const txt=Object.keys(z).find(n=>/\.txt$/i.test(n));let p;
- if(txt){const t=dec.decode(z[txt]);p=parseTxt(t,1);if(p.ch.length<2)p=parseTxt(t,0);if(!p.title)p.title=txt.split('/').pop().replace(/\.txt$/i,'').replace(/_/g,' ').trim()}
- else p=parseJson(z);
- if(!p.ch.length)return msg('No chapters found. Expected a .txt file or ch*.json files.');
- const used=new Set(p.ch.flatMap(c=>c.items.filter(i=>i.img).map(i=>i.img))),names=Object.keys(imgs).sort((a,b)=>parseInt(a)-parseInt(b)||a.localeCompare(b)),extras=names.filter(n=>!used.has(n));
- S={p,imgs,names,extras,cover:extras[0]||names[0]};
- $('#t').value=p.title;$('#app').hidden=false;
- $('#thumbs').innerHTML='';names.forEach(n=>{const im=new Image();im.src=URL.createObjectURL(new Blob([imgs[n]]));im.title=n+(used.has(n)?' (inline)':'');im.className=n===S.cover?'c':'';
-  im.onclick=()=>{S.cover=n;[...$('#thumbs').children].forEach(x=>x.classList.toggle('c',x===im))};$('#thumbs').append(im)});
- render();
- msg(`Found ${p.ch.length} chapters, ${names.length} images (${extras.length} for the Illustration page). Check the cover, then build.`,1)}
-function render(){const box=$('#chs');box.innerHTML='';S.p.ch.forEach((c,i)=>{const d=document.createElement('div'),inp=document.createElement('input'),mk=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.style.cssText='padding:4px 9px;background:var(--bd);color:var(--fg)';b.onclick=f;return b};
-  inp.type='text';inp.value=c.title;inp.oninput=()=>c.title=inp.value;
-  d.append(String(i+1).padStart(2,'0'),inp,c.tag||'',mk('▲',()=>mv(i,-1)),mk('▼',()=>mv(i,1)),mk('✕',()=>{S.p.ch.splice(i,1);render()}));box.append(d)})}
-function mv(i,d){const a=S.p.ch,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];render()}
-function msg(t,ok){const m=$('#msg');m.textContent=t;m.className=ok?'ok':''}
-const CRED='<?xml version="1.0" encoding="utf-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><title>Credits</title><link href="../Styles/stylesheet.css" type="text/css" rel="stylesheet" /></head><body><h1>Credits</h1>\n\n<p><strong>EPUB/PDF:</strong></p>\n<a href="https://animestuff.me/">https://animestuff.me/</a>\n\n<p><strong>Translation:</strong></p>\n<a href="https://cclawtranslations.home.blog/">https://cclawtranslations.home.blog/</a>\n\n<p><strong>Telegram:</strong></p>\n<a href="https://t.me/animestuff2023">https://t.me/animestuff2023</a></body></html>';
-const CSS='body{margin:0;padding:0 3%;line-height:1.6;text-align:justify}\nh1{font-size:1.4em;text-align:center;margin:1.5em 0 1.2em;line-height:1.3;page-break-before:always}\np{margin:0 0 .8em 0;text-indent:0}\np.sep{text-align:center;margin:1.2em 0}\ndiv.illus{text-align:center;margin:1em 0;page-break-inside:avoid}\ndiv.illus img{max-width:100%;max-height:95vh;height:auto;width:auto}\ndiv.cover{text-align:center;margin:0;padding:0}\ndiv.cover img{max-width:100%;max-height:100vh;height:auto;width:auto}\nnav ol{list-style:none;padding-left:0}\nnav li{margin:.5em 0}\na{color:inherit}\n';
-const page=(b,t)=>`<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="en" xml:lang="en">\n<head>\n<meta charset="utf-8" />\n<title>${esc(t)}</title>\n<link rel="stylesheet" href="../Styles/stylesheet.css" type="text/css" />\n</head>\n<body>\n${b}\n</body>\n</html>\n`;
-const im=(n,a='Illustration')=>`<div class="illus"><img src="../Images/${esc(n)}" alt="${a}" /></div>`;
-async function build(){const{p,imgs,names,extras}=S,title=$('#t').value.trim()||'Untitled',author=$('#a').value.trim(),cr=$('#cr').checked,F=[];
- const id='urn:uuid:'+crypto.randomUUID(),mt=n=>/png$/i.test(n)?'image/png':/webp$/i.test(n)?'image/webp':/gif$/i.test(n)?'image/gif':'image/jpeg',
- chs=p.ch.map((c,i)=>{let t=c.title.trim();if($('#vol').checked)t=t.replace(/^Volume \d+\s+/i,'');return{n:i+1,t,items:c.items}});
- const A=(n,s)=>F.push([n,typeof s==='string'?enc.encode(s):s]);
- F.push(['mimetype',enc.encode('application/epub+zip')]);
- A('META-INF/container.xml','<?xml version="1.0" encoding="utf-8"?>\n<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
- chs.forEach(c=>A(`OEBPS/Text/ch${c.n}.xhtml`,page(`<h1>${esc(c.t)}</h1>\n`+c.items.map(x=>x.img?(imgs[x.img]?im(x.img):''):x.sep?'<p class="sep">∗ ∗ ∗</p>':x.h!==undefined?`<p>${x.h}</p>`:`<p>${esc(x.p)}</p>`).join('\n'),c.t)));
- A('OEBPS/Text/cover.xhtml',page(`<div class="cover"><img src="../Images/${esc(S.cover)}" alt="Cover" /></div>`,'Cover'));
- const ex=[...new Set([S.cover,...extras])].filter(n=>imgs[n]);A('OEBPS/Text/Illustration.xhtml',page(ex.map((n,i)=>im(n,'Illustration '+(i+1))).join('\n'),'Illustrations'));
- if(cr){const tl=($('#tl').value.trim()||'https://cclawtranslations.home.blog/').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');A('OEBPS/Text/Credits.xhtml',CRED.split('https://cclawtranslations.home.blog/').join(tl))}
- const toc=[['Cover','cover'],['Illustrations','Illustration'],['Table of Contents','nav'],...chs.map(c=>[c.t,'ch'+c.n]),...(cr?[['Credits','Credits']]:[])];
- A('OEBPS/Text/nav.xhtml',page(`<nav epub:type="toc" id="toc"><h1>Table of Contents</h1><ol>\n${toc.filter(x=>x[1]!=='nav').map(x=>`<li><a href="${x[1]}.xhtml">${esc(x[0])}</a></li>`).join('\n')}\n</ol></nav>`,'Table of Contents'));
- A('OEBPS/toc.ncx',`<?xml version="1.0" encoding="utf-8"?>\n<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="${id}"/><meta name="dtb:depth" content="1"/><meta name="dtb:totalPageCount" content="0"/><meta name="dtb:maxPageNumber" content="0"/></head><docTitle><text>${esc(title)}</text></docTitle><navMap>\n${toc.map((x,i)=>`<navPoint id="np${i+1}" playOrder="${i+1}"><navLabel><text>${esc(x[0])}</text></navLabel><content src="Text/${x[1]}.xhtml"/></navPoint>`).join('\n')}\n</navMap></ncx>`);
- A('OEBPS/Styles/stylesheet.css',customCss?customCss+(/illus/.test(customCss)?'':'\ndiv.illus,div.cover{text-align:center}\ndiv.illus img,div.cover img{max-width:100%;height:auto}\n'):CSS);
- names.forEach(n=>A('OEBPS/Images/'+n,imgs[n]));
- const man=['<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>','<item id="css" href="Styles/stylesheet.css" media-type="text/css"/>',...toc.map(x=>`<item id="${x[1]}" href="Text/${x[1]}.xhtml" media-type="application/xhtml+xml"${x[1]==='nav'?' properties="nav"':''}/>`),
-  ...names.map((n,i)=>`<item id="img${i}" href="Images/${esc(n)}" media-type="${mt(n)}"${n===S.cover?' properties="cover-image"':''}/>`)];
- A('OEBPS/content.opf',`<?xml version="1.0" encoding="utf-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="en"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bookid">${id}</dc:identifier><dc:title>${esc(title)}</dc:title>${author?`<dc:creator>${esc(author)}</dc:creator>`:''}<dc:language>en</dc:language><meta property="dcterms:modified">${new Date().toISOString().slice(0,19)}Z</meta><meta name="cover" content="img${names.indexOf(S.cover)}"/></metadata>\n<manifest>\n${man.join('\n')}\n</manifest>\n<spine toc="ncx">\n${toc.map(x=>`<itemref idref="${x[1]}"/>`).join('\n')}\n</spine></package>`);
- return writeZip(F)}
-$('#go').onclick=async()=>{try{$('#go').disabled=true;msg('Building…');const blob=await build(),fn=($('#t').value.trim().replace(/[^\w\- ]+/g,'').replace(/\s+/g,'_').slice(0,60)||'book')+'.epub';let d=null;try{d=await claude.use('downloads')}catch{}
- if(d)await d.save({filename:fn,data:blob});else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click()}
- msg(`Done: ${fn} (${(blob.size/1048576).toFixed(1)} MB)`,1)}catch(e){msg('Could not finish: '+(e.message||e.code||e))}finally{$('#go').disabled=false}};
-let customCss='';$('#css').onchange=async e=>{const f=e.target.files[0];customCss=f?await f.text():'';msg(f?`Custom CSS loaded: ${f.name}. It will replace the default stylesheet.`:'Using the default stylesheet.',1)};
-const dz=$('#drop');dz.onclick=()=>$('#f').click();$('#f').onchange=e=>e.target.files[0]&&load(e.target.files[0]);
-dz.ondragover=e=>{e.preventDefault();dz.classList.add('on')};dz.ondragleave=()=>dz.classList.remove('on');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('on');e.dataTransfer.files[0]&&load(e.dataTransfer.files[0])};
-</script></body></html>
+.drop {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center;
+  border: 2px dashed var(--line); border-radius: 10px; padding: 26px 16px; cursor: pointer; background: var(--surface);
+  transition: border-color .15s, background .15s;
+}
+.drop:hover, .drop.over, .drop:focus-within { border-color: var(--accent); background: var(--accent-soft); }
+.drop strong { font-weight: 600; }
+.drop span { color: var(--muted); font-size: 0.9rem; }
+.drop input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+button, .btn {
+  font: inherit; font-weight: 500; cursor: pointer; border-radius: 7px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--fg); padding: 7px 13px; min-height: 34px;
+}
+button:hover:not(:disabled), .btn:hover { border-color: var(--accent); }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); padding: 10px 20px; font-weight: 600; }
+button.primary:hover:not(:disabled) { filter: brightness(1.08); }
+button.icon { padding: 0; width: 32px; min-height: 32px; line-height: 1; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px; align-items: start; }
+@media (max-width: 820px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.stack { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.field label, .check span { font-size: 0.88rem; }
+.field label { color: var(--muted); }
+input[type="text"], input[type="url"] {
+  font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 7px 10px; width: 100%; min-width: 0;
+}
+input[type="text"]:focus, input[type="url"]:focus { border-color: var(--accent); }
+.check { display: flex; gap: 9px; align-items: flex-start; margin: 0 0 10px; cursor: pointer; }
+.check input { margin-top: 3px; accent-color: var(--accent); }
+.sub { margin: 4px 0 12px 26px; display: flex; flex-direction: column; gap: 8px; }
+.hint { color: var(--muted); font-size: 0.85rem; margin: 0; }
+
+.covers { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; max-height: 340px; overflow-y: auto; padding: 2px; }
+.cv { padding: 0; border: 2px solid var(--line); border-radius: 7px; overflow: hidden; background: var(--bg); display: flex; flex-direction: column; text-align: left; min-height: 0; }
+.cv img { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; display: block; }
+.cv small { font-size: 0.68rem; padding: 3px 5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cv[aria-pressed="true"] { border-color: var(--accent); }
+.cv[aria-pressed="true"] small { background: var(--accent); color: var(--accent-fg); }
+
+.chap { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); }
+.chap:first-child { border-top: 0; padding-top: 0; }
+.chap .n { color: var(--muted); font-variant-numeric: tabular-nums; padding-top: 8px; text-align: right; font-size: 0.85rem; }
+.chap .meta { color: var(--muted); font-size: 0.78rem; margin-top: 3px; }
+.chap .ctl { display: flex; gap: 4px; }
+.list { max-height: 560px; overflow-y: auto; padding-right: 4px; }
+
+.status { font-size: 0.9rem; color: var(--muted); min-height: 1.4em; }
+.status.err { color: var(--err); }
+.warn { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 9px 12px; font-size: 0.85rem; margin: 0 0 12px; }
+.summary { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.88rem; color: var(--muted); margin: 0 0 14px; font-variant-numeric: tabular-nums; }
+.summary b { color: var(--fg); font-weight: 600; }
+.build { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Zip to EPUB Builder</h1>
+    <p class="lede">Drop a zip with one <code>.txt</code> (or JSON files named <code>pro</code>, <code>ch1</code>, <code>ch2.1</code>, <code>int2</code>, <code>final</code>, <code>ss</code>) and your images. Everything runs in this page. Nothing is uploaded.</p>
+  </header>
+
+  <label class="drop" id="drop" for="zipin">
+    <strong>Drop your .zip here, or click to choose</strong>
+    <span id="dropnote">No file loaded yet</span>
+    <input id="zipin" type="file" accept=".zip,application/zip">
+  </label>
+  <div class="row">
+    <button id="sample" type="button">Load a sample zip</button>
+    <span class="hint">The sample is made-up text and generated images, only to show how the tool works.</span>
+  </div>
+
+  <div id="work" hidden>
+    <div id="warnbox"></div>
+    <div class="grid">
+      <div class="stack">
+        <section class="panel">
+          <h2>Book</h2>
+          <div class="field"><label for="title">Title</label><input id="title" type="text" autocomplete="off"></div>
+          <div class="field"><label for="author">Author (optional)</label><input id="author" type="text" autocomplete="off"></div>
+          <div class="field"><label for="lang">Language code</label><input id="lang" type="text" value="en" autocomplete="off"></div>
+
+          <label class="check"><input id="credits" type="checkbox"><span>Add Credits page at the end</span></label>
+          <div class="sub" id="creditsub" hidden>
+            
+            <div class="field" style="margin:0"><label for="clink">Translation link</label><input id="clink" type="url" value="https://cclawtranslations.home.blog/" placeholder="https://" autocomplete="off"></div>
+          </div>
+
+          <label class="check"><input id="novol" type="checkbox"><span>Remove “Volume N” from chapter titles</span></label>
+
+          <div class="field" style="margin-top:6px">
+            <label for="cssin">Import your own CSS (optional, replaces the default stylesheet)</label>
+            <input id="cssin" type="file" accept=".css,text/css">
+            <p class="hint" id="cssnote"></p>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Cover</h2>
+          <p class="hint" style="margin-bottom:10px">Click an image to use it as the cover. Click again to clear it. All images not used inline go on the Illustration page.</p>
+          <div class="covers" id="covers"></div>
+        </section>
+      </div>
+
+      <section class="panel">
+        <h2>Chapters</h2>
+        <p class="hint" style="margin-bottom:12px">Edit titles, reorder with the arrows, remove with the cross.</p>
+        <div class="list" id="chaps"></div>
+      </section>
+    </div>
+
+    <section class="panel" style="margin-top:20px">
+      <div class="summary" id="summary"></div>
+      <div class="build">
+        <button class="primary" id="build" type="button">Build EPUB</button>
+        <span class="status" id="status" role="status" aria-live="polite"></span>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var S = { zipName: "", chapters: [], images: [], cover: null, css: null, cssName: "" };
+  var uid = 0;
+  var dl = null;
+  try {
+    if (window.claude && window.claude.use) {
+      window.claude.use("downloads").then(function (d) { dl = d; }, function () {});
+    }
+  } catch (e) {}
+
+  var IMG_EXT = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml" };
+  var NAME_RE = /^(pro|ch(\d+)(?:\.(\d+))?|int(\d*)|final|ss)$/i;
+
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function inline(s) {
+    return esc(s).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\*([^*\s][^*]*)\*/g, "<em>$1</em>");
+  }
+  function ext(n) { var m = /\.([A-Za-z0-9]+)$/.exec(n); return m ? m[1].toLowerCase() : ""; }
+  function stem(n) { return n.replace(/\.[A-Za-z0-9]+$/, ""); }
+  function setStatus(t, isErr) { var s = $("status"); s.textContent = t || ""; s.className = "status" + (isErr ? " err" : ""); }
+
+  /* ---------- parsing ---------- */
+  function labelFor(base) {
+    var m = NAME_RE.exec(base);
+    if (!m) return null;
+    var k = m[1].toLowerCase();
+    if (k === "pro") return { label: "Prologue", key: [0, 0, 0] };
+    if (k === "final") return { label: "Final Chapter", key: [2, 0, 0] };
+    if (k === "ss") return { label: "Short Story", key: [3, 0, 0] };
+    if (k.indexOf("int") === 0) { var n = m[4] ? parseInt(m[4], 10) : 0; return { label: n ? "Interlude " + n : "Interlude", key: [1, n, 0.5] }; }
+    var c = parseInt(m[2], 10), p = m[3] ? parseInt(m[3], 10) : 0;
+    return { label: p ? "Chapter " + c + "." + p : "Chapter " + c, key: [1, c, p] };
+  }
+  function cmpKey(a, b) { for (var i = 0; i < 3; i++) { if (a[i] !== b[i]) return a[i] - b[i]; } return 0; }
+
+  function toLines(d, top) {
+    if (d == null) return [];
+    if (typeof d === "string") return d.split(/\r?\n/);
+    if (typeof d === "number") return [String(d)];
+    if (Array.isArray(d)) return d.reduce(function (a, x) { return a.concat(toLines(x)); }, []);
+    if (typeof d === "object") {
+      var img = d.image || d.img || (typeof d.src === "string" && /\.(png|jpe?g|gif|webp|svg)$/i.test(d.src) ? d.src : null);
+      if (typeof img === "string") return ["[image: " + img + "]"];
+      var keys = ["text", "translation", "translated", "content", "body", "paragraphs", "lines", "segments", "en", "english"];
+      for (var i = 0; i < keys.length; i++) { if (d[keys[i]] != null) return toLines(d[keys[i]]); }
+      return Object.keys(d).filter(function (k) { return !/^(title|name|id)$/i.test(k); })
+        .reduce(function (a, k) { return a.concat(toLines(d[k])); }, []);
+    }
+    return [];
+  }
+
+  var HEAD = /^(?:#{1,3}\s+(.+)|((?:prologue|epilogue|interlude|intermission|afterword|final chapter|short story|side story|chapter\s+[\dIVXLivxl]+|volume\s*\d+)\b.*))$/i;
+  function headingOf(line) {
+    var t = line.trim();
+    if (!t || t.length > 80) return null;
+    var m = HEAD.exec(t);
+    return m ? (m[1] || m[2]).trim() : null;
+  }
+  var SCENE = /^[\s*＊◆◇■□●○☆★\-–—=~_・]{3,}$/;
+  function imgRef(line) {
+    var t = line.trim(), m;
+    if ((m = /^!\[[^\]]*\]\(([^)]+)\)$/.exec(t))) return m[1];
+    if ((m = /^<img[^>]*src=["']([^"']+)["'][^>]*>$/i.exec(t))) return m[1];
+    if ((m = /^\[\[?\s*(?:img|image|illustration|illust)?\s*:?\s*([^\]]+?\.(?:jpe?g|png|gif|webp|svg))\s*\]\]?$/i.exec(t))) return m[1];
+    if ((m = /^\{\{\s*([^}]+?\.(?:jpe?g|png|gif|webp|svg))\s*\}\}$/i.exec(t))) return m[1];
+    if ((m = /^([\w\-. \/\\]+\.(?:jpe?g|png|gif|webp|svg))$/i.exec(t))) return m[1];
+    return null;
+  }
+  function blocksFrom(lines) {
+    var out = [];
+    lines.forEach(function (raw) {
+      var t = raw.trim();
+      if (!t) return;
+      var r = imgRef(t);
+      if (r) { out.push({ t: "img", ref: r }); return; }
+      if (SCENE.test(t)) { out.push({ t: "br" }); return; }
+      out.push({ t: "p", text: t });
+    });
+    return out;
+  }
+  function richHtml(node) {
+    var out = "";
+    node.childNodes.forEach(function (n) {
+      if (n.nodeType === 3) out += esc(n.nodeValue);
+      else if (n.nodeType === 1) {
+        var tg = n.tagName.toLowerCase();
+        if (tg === "em" || tg === "i") out += "<em>" + richHtml(n) + "</em>";
+        else if (tg === "strong" || tg === "b") out += "<strong>" + richHtml(n) + "</strong>";
+        else if (tg === "br") out += "<br/>";
+        else out += richHtml(n);
+      }
+    });
+    return out;
+  }
+  function splitHtml(text) {
+    var doc = new DOMParser().parseFromString(text.replace(/^\uFEFF/, ""), "text/html");
+    var chaps = [], cur = null;
+    function ensure() { if (!cur) { cur = { title: "Introduction", blocks: [], src: "text" }; chaps.push(cur); } return cur; }
+    function walk(parent) {
+      parent.childNodes.forEach(function (n) {
+        if (n.nodeType !== 1) return;
+        var tg = n.tagName.toLowerCase();
+        if (/^h[1-3]$/.test(tg)) { cur = { title: n.textContent.trim(), blocks: [], src: "text" }; chaps.push(cur); }
+        else if (tg === "p") {
+          var t = n.textContent.trim();
+          if (!t) { var im = n.querySelector("img"); if (im) ensure().blocks.push({ t: "img", ref: im.getAttribute("src") || "" }); return; }
+          if (SCENE.test(t)) ensure().blocks.push({ t: "br" });
+          else ensure().blocks.push({ t: "p", text: t, html: richHtml(n) });
+        }
+        else if (tg === "img") ensure().blocks.push({ t: "img", ref: n.getAttribute("src") || "" });
+        else if (tg === "hr") ensure().blocks.push({ t: "br" });
+        else walk(n);
+      });
+    }
+    walk(doc.body);
+    return chaps.filter(function (c) { return c.blocks.length; });
+  }
+  function splitText(text) {
+    if (/<(p|h[1-6])[\s>]/i.test(text)) return splitHtml(text);
+    var lines = text.replace(/^﻿/, "").split(/\r?\n/), chaps = [], cur = null;
+    lines.forEach(function (ln) {
+      var h = headingOf(ln);
+      if (h) { cur = { title: h, lines: [] }; chaps.push(cur); }
+      else { if (!cur) { cur = { title: "Introduction", lines: [] }; chaps.push(cur); } cur.lines.push(ln); }
+    });
+    return chaps.map(function (c) { return { title: c.title, blocks: blocksFrom(c.lines), src: "text" }; })
+      .filter(function (c) { return c.blocks.length; });
+  }
+
+  /* ---------- load ---------- */
+  async function loadZip(file) {
+    setStatus("");
+    $("dropnote").textContent = "Reading " + file.name + "…";
+    var zip;
+    try { zip = await JSZip.loadAsync(file); }
+    catch (e) { $("dropnote").textContent = "That file is not a readable zip."; return; }
+    var entries = Object.keys(zip.files).map(function (k) { return zip.files[k]; })
+      .filter(function (f) { return !f.dir && !/(^|\/)(__MACOSX|\.[^\/]*)(\/|$)/.test(f.name); })
+      .sort(function (a, b) { return a.name.localeCompare(b.name, undefined, { numeric: true }); });
+    var images = [], fileChaps = [], textChaps = [], warnings = [], used = {};
+    S.images.forEach(function (i) { try { URL.revokeObjectURL(i.url); } catch (e) {} });
+
+    for (var i = 0; i < entries.length; i++) {
+      var f = entries[i], base = f.name.split("/").pop(), e = ext(base), st = stem(base);
+      if (IMG_EXT[e]) {
+        var data = await f.async("uint8array");
+        var safe = base.replace(/[^A-Za-z0-9._-]/g, "_");
+        while (used[safe.toLowerCase()]) safe = "x_" + safe;
+        used[safe.toLowerCase()] = 1;
+        images.push({ name: base, safe: safe, mime: IMG_EXT[e], data: data,
+          url: URL.createObjectURL(new Blob([data], { type: IMG_EXT[e] })) });
+        continue;
+      }
+      var lab = labelFor(e === "json" || e === "txt" ? st : base);
+      if (e === "json" || (e === "" && lab)) {
+        if (!lab) { warnings.push("Skipped " + f.name + ": JSON files must be named pro, ch1, ch2.1, int2, final or ss."); continue; }
+        var parsed;
+        try { parsed = JSON.parse((await f.async("string")).replace(/^﻿/, "")); }
+        catch (er) { warnings.push("Skipped " + f.name + ": not valid JSON."); continue; }
+        var jt = parsed && typeof parsed === "object" && !Array.isArray(parsed) && typeof (parsed.title || parsed.name) === "string" ? (parsed.title || parsed.name) : "";
+        var title = jt ? (jt.toLowerCase().indexOf(lab.label.toLowerCase()) === 0 ? jt : lab.label + ": " + jt) : lab.label;
+        var blocks = blocksFrom(toLines(parsed));
+        if (!blocks.length) { warnings.push(f.name + " had no readable text."); continue; }
+        fileChaps.push({ title: title, blocks: blocks, src: base, key: lab.key });
+      } else if (e === "txt") {
+        var txt = await f.async("string");
+        if (lab) fileChaps.push({ title: lab.label, blocks: blocksFrom(txt.split(/\r?\n/)), src: base, key: lab.key });
+        else textChaps = textChaps.concat(splitText(txt).map(function (c) { c.src = base; return c; }));
+      }
+    }
+    fileChaps.sort(function (a, b) { return cmpKey(a.key, b.key); });
+    S.zipName = stem(file.name);
+    S.images = images;
+    S.chapters = textChaps.concat(fileChaps).map(function (c) { return { id: ++uid, title: c.title, blocks: c.blocks, src: c.src }; });
+    var cov = images.filter(function (im) { return /^cover/i.test(im.name); })[0];
+    S.cover = cov ? cov.safe : null;
+
+    $("title").value = S.zipName.replace(/[_]+/g, " ").trim();
+    if (!S.chapters.length) warnings.push("No chapters found. Add a .txt file, or JSON files named like ch1, pro or final.");
+    $("dropnote").textContent = file.name + " loaded";
+    renderAll(warnings);
+  }
+
+  /* ---------- helpers on state ---------- */
+  function findImage(ref) {
+    var b = ref.split(/[\\\/]/).pop().toLowerCase(), s = stem(b);
+    var hit = S.images.filter(function (i) { return i.name.toLowerCase() === b; })[0];
+    return hit || S.images.filter(function (i) { return stem(i.name).toLowerCase() === s; })[0] || null;
+  }
+  function usage() {
+    var inl = {}, missing = 0;
+    S.chapters.forEach(function (c) { c.blocks.forEach(function (b) {
+      if (b.t === "img") { var im = findImage(b.ref); if (im) inl[im.safe] = 1; else missing++; }
+    }); });
+    var gallery = S.images.filter(function (i) { return !inl[i.safe] && i.safe !== S.cover; });
+    return { inline: inl, gallery: gallery, missing: missing };
+  }
+  function cleanTitle(t) {
+    if ($("novol").checked) { var r = t.replace(/^\s*volume\s*\d+\s*[-–—:,.]*\s*/i, "").trim(); if (r) return r; }
+    return t;
+  }
+
+  /* ---------- render ---------- */
+  function renderAll(warnings) {
+    $("work").hidden = false;
+    var wb = $("warnbox"); wb.textContent = "";
+    (warnings || []).forEach(function (w) { var p = document.createElement("p"); p.className = "warn"; p.textContent = w; wb.appendChild(p); });
+    renderCovers(); renderChaps(); renderSummary();
+  }
+  function renderCovers() {
+    var box = $("covers"); box.textContent = "";
+    if (!S.images.length) { var p = document.createElement("p"); p.className = "hint"; p.textContent = "No images found in this zip."; box.appendChild(p); return; }
+    S.images.forEach(function (im) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "cv"; b.setAttribute("aria-pressed", String(S.cover === im.safe));
+      var img = document.createElement("img"); img.src = im.url; img.alt = ""; img.loading = "lazy";
+      var s = document.createElement("small"); s.textContent = im.name;
+      b.appendChild(img); b.appendChild(s);
+      b.addEventListener("click", function () { S.cover = S.cover === im.safe ? null : im.safe; renderCovers(); renderSummary(); });
+      box.appendChild(b);
+    });
+  }
+  function renderChaps() {
+    var box = $("chaps"); box.textContent = "";
+    if (!S.chapters.length) { var p = document.createElement("p"); p.className = "hint"; p.textContent = "No chapters."; box.appendChild(p); return; }
+    S.chapters.forEach(function (c, i) {
+      var row = document.createElement("div"); row.className = "chap";
+      var n = document.createElement("div"); n.className = "n"; n.textContent = String(i + 1);
+      var mid = document.createElement("div"); mid.style.minWidth = "0";
+      var inp = document.createElement("input"); inp.type = "text"; inp.value = c.title; inp.setAttribute("aria-label", "Title of chapter " + (i + 1));
+      inp.addEventListener("input", function () { c.title = inp.value; });
+      var meta = document.createElement("div"); meta.className = "meta";
+      var paras = c.blocks.filter(function (b) { return b.t === "p"; }).length;
+      var imgs = c.blocks.filter(function (b) { return b.t === "img"; }).length;
+      meta.textContent = paras + " paragraphs" + (imgs ? " · " + imgs + " inline image" + (imgs > 1 ? "s" : "") : "") + " · from " + c.src;
+      mid.appendChild(inp); mid.appendChild(meta);
+      var ctl = document.createElement("div"); ctl.className = "ctl";
+      function mk(txt, label, fn, dis) {
+        var b = document.createElement("button"); b.type = "button"; b.className = "icon"; b.textContent = txt;
+        b.setAttribute("aria-label", label + " (chapter " + (i + 1) + ")"); b.disabled = !!dis; b.addEventListener("click", fn); return b;
+      }
+      ctl.appendChild(mk("▲", "Move up", function () { move(i, -1); }, i === 0));
+      ctl.appendChild(mk("▼", "Move down", function () { move(i, 1); }, i === S.chapters.length - 1));
+      ctl.appendChild(mk("✕", "Remove", function () { S.chapters.splice(i, 1); renderChaps(); renderSummary(); }));
+      row.appendChild(n); row.appendChild(mid); row.appendChild(ctl);
+      box.appendChild(row);
+    });
+  }
+  function move(i, d) {
+    var j = i + d; if (j < 0 || j >= S.chapters.length) return;
+    var t = S.chapters[i]; S.chapters[i] = S.chapters[j]; S.chapters[j] = t; renderChaps();
+  }
+  function renderSummary() {
+    var u = usage(), box = $("summary"); box.textContent = "";
+    function item(label, val) { var s = document.createElement("span"); var b = document.createElement("b"); b.textContent = val; s.appendChild(b); s.appendChild(document.createTextNode(" " + label)); box.appendChild(s); }
+    item("chapters", S.chapters.length);
+    item("inline images", Object.keys(u.inline).length);
+    item("on the Illustration page", u.gallery.length);
+    item("cover", S.cover ? "set" : "none");
+    if (u.missing) item("image references with no matching file", u.missing);
+    $("build").disabled = !S.chapters.length;
+  }
+
+  /* ---------- build ---------- */
+  var DEFAULT_CSS = [
+    "body{font-family:serif;line-height:1.7;margin:0 4%;}",
+    "h1,h2{text-align:center;line-height:1.3;margin:2em 0 1.4em;font-weight:bold;}",
+    "h1{font-size:1.6em;}h2{font-size:1.35em;}",
+    "p{margin:0 0 .85em;}",
+    "p.scene{text-align:center;margin:1.6em 0;letter-spacing:.4em;}",
+    ".img{text-align:center;margin:1em 0;page-break-inside:avoid;}",
+    ".img img{max-width:100%;max-height:95vh;}",
+    ".cover{text-align:center;margin:0;padding:0;}",
+    ".cover img{max-width:100%;max-height:98vh;}",
+    ".credits p{text-align:center;}"
+  ].join("\n");
+
+  function page(title, lang, body, cls) {
+    return '<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n' +
+      '<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="' + esc(lang) + '" lang="' + esc(lang) + '">\n' +
+      '<head><meta charset="utf-8"/><title>' + esc(title) + '</title><link rel="stylesheet" type="text/css" href="styles.css"/></head>\n' +
+      '<body' + (cls ? ' class="' + cls + '"' : "") + '>\n' + body + '\n</body>\n</html>';
+  }
+  function uuid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; return (c === "x" ? r : (r & 3 | 8)).toString(16); });
+  }
+
+  async function buildEpub() {
+    var title = $("title").value.trim() || "Untitled";
+    var author = $("author").value.trim();
+    var lang = $("lang").value.trim() || "en";
+    var u = usage();
+    var zip = new JSZip();
+    zip.file("mimetype", "application/epub+zip", { compression: "STORE" });
+    zip.file("META-INF/container.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
+    zip.file("OEBPS/styles.css", S.css != null ? S.css : DEFAULT_CSS);
+
+    var manifest = [], spine = [], toc = [];
+    manifest.push('<item id="css" href="styles.css" media-type="text/css"/>');
+    manifest.push('<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>');
+    manifest.push('<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>');
+
+    var imgId = {};
+    S.images.forEach(function (im, i) {
+      var id = "img" + (i + 1); imgId[im.safe] = id;
+      zip.file("OEBPS/images/" + im.safe, im.data);
+      manifest.push('<item id="' + id + '" href="images/' + esc(im.safe) + '" media-type="' + im.mime + '"' + (im.safe === S.cover ? ' properties="cover-image"' : "") + "/>");
+    });
+    function addPage(id, file, xml, inSpine) {
+      zip.file("OEBPS/" + file, xml);
+      manifest.push('<item id="' + id + '" href="' + file + '" media-type="application/xhtml+xml"/>');
+      if (inSpine !== false) spine.push('<itemref idref="' + id + '"/>');
+    }
+    var coverImg = S.images.filter(function (i) { return i.safe === S.cover; })[0];
+    if (coverImg) {
+      addPage("cover", "cover.xhtml", page("Cover", lang, '<div class="cover"><img src="images/' + esc(coverImg.safe) + '" alt="Cover"/></div>', "cover"));
+    }
+    if (u.gallery.length) {
+      var gb = u.gallery.map(function (im) { return '<div class="img"><img src="images/' + esc(im.safe) + '" alt=""/></div>'; }).join("\n");
+      addPage("illus", "illustrations.xhtml", page("Illustrations", lang, gb));
+      toc.push({ file: "illustrations.xhtml", title: "Illustrations" });
+    }
+    S.chapters.forEach(function (c, i) {
+      var t = cleanTitle(c.title || "Chapter " + (i + 1));
+      var body = '<section epub:type="chapter"><h2>' + esc(t) + "</h2>\n" + c.blocks.map(function (b) {
+        if (b.t === "p") return "<p>" + (b.html != null ? b.html : inline(b.text)) + "</p>";
+        if (b.t === "br") return '<p class="scene">◆ ◆ ◆</p>';
+        var im = findImage(b.ref);
+        return im ? '<div class="img"><img src="images/' + esc(im.safe) + '" alt=""/></div>' : "";
+      }).join("\n") + "</section>";
+      var file = "ch" + String(i + 1).padStart(3, "0") + ".xhtml";
+      addPage("c" + (i + 1), file, page(t, lang, body));
+      toc.push({ file: file, title: t });
+    });
+    if ($("credits").checked) {
+      var cl = $("clink").value.trim();
+      function lnk(label, url) { return "<p><strong>" + label + ":</strong></p>\n<a href=\"" + esc(url) + "\">" + esc(url) + "</a>\n"; }
+      var cb = "<h1>Credits</h1>\n\n" + lnk("EPUB/PDF", "https://animestuff.me/") + "\n";
+      if (/^https?:\/\//i.test(cl)) cb += lnk("Translation", cl) + "\n";
+      cb += lnk("Telegram", "https://t.me/animestuff2023");
+      addPage("credits", "credits.xhtml", page("Credits", lang, cb));
+      toc.push({ file: "credits.xhtml", title: "Credits" });
+    }
+
+    var id = "urn:uuid:" + uuid();
+    var modified = new Date().toISOString().replace(/\.\d+Z$/, "Z");
+    zip.file("OEBPS/nav.xhtml", page("Contents", lang, '<nav epub:type="toc" id="toc"><h2>Contents</h2><ol>' +
+      toc.map(function (t) { return '<li><a href="' + t.file + '">' + esc(t.title) + "</a></li>"; }).join("") + "</ol></nav>"));
+    zip.file("OEBPS/toc.ncx", '<?xml version="1.0" encoding="UTF-8"?>\n<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="' + id + '"/></head><docTitle><text>' + esc(title) + "</text></docTitle><navMap>" +
+      toc.map(function (t, i) { return '<navPoint id="np' + (i + 1) + '" playOrder="' + (i + 1) + '"><navLabel><text>' + esc(t.title) + '</text></navLabel><content src="' + t.file + '"/></navPoint>'; }).join("") + "</navMap></ncx>");
+    zip.file("OEBPS/content.opf", '<?xml version="1.0" encoding="UTF-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="' + esc(lang) + '">\n<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">' +
+      '<dc:identifier id="bookid">' + id + "</dc:identifier><dc:title>" + esc(title) + "</dc:title><dc:language>" + esc(lang) + "</dc:language>" +
+      (author ? "<dc:creator>" + esc(author) + "</dc:creator>" : "") +
+      '<meta property="dcterms:modified">' + modified + "</meta>" +
+      (coverImg ? '<meta name="cover" content="' + imgId[coverImg.safe] + '"/>' : "") +
+      "</metadata>\n<manifest>\n" + manifest.join("\n") + '\n</manifest>\n<spine toc="ncx">\n' + spine.join("\n") + "\n</spine>\n</package>");
+
+    return zip.generateAsync({ type: "blob", mimeType: "application/epub+zip", compression: "DEFLATE" });
+  }
+
+  async function onBuild() {
+    var btn = $("build");
+    if (!S.chapters.length) return;
+    btn.disabled = true; setStatus("Building…");
+    var blob;
+    try { blob = await buildEpub(); }
+    catch (e) { setStatus("The build failed: " + (e && e.message ? e.message : "unknown error"), true); btn.disabled = false; return; }
+    var name = ($("title").value.trim() || "book").replace(/[^\p{L}\p{N} ._-]/gu, "").trim() || "book";
+    if (!dl) {
+      setStatus("The EPUB was built, but this view cannot save files. Open the artifact in claude.ai in a browser to save it.", true);
+      btn.disabled = false; return;
+    }
+    try {
+      await dl.save({ filename: name + ".epub", data: blob });
+      setStatus("Saved " + name + ".epub (" + (blob.size / 1024 / 1024).toFixed(2) + " MB).");
+    } catch (e) {
+      var c = e && e.code;
+      if (c === "declined") setStatus("Save cancelled. Press Build EPUB to try again.");
+      else if (c === "host_unavailable") setStatus("This app cannot save files. Open the artifact in a browser or on a computer.", true);
+      else if (c === "rate_limited") setStatus("A save prompt is already open. Answer it, then try again.", true);
+      else setStatus("Could not save the file" + (e && e.message ? ": " + e.message : "."), true);
+    }
+    btn.disabled = false;
+  }
+
+  /* ---------- sample ---------- */
+  function canvasBlob(w, h, fn) {
+    var c = document.createElement("canvas"); c.width = w; c.height = h; fn(c.getContext("2d"), w, h);
+    return new Promise(function (r) { c.toBlob(r, "image/png"); });
+  }
+  async function loadSample() {
+    var z = new JSZip();
+    var cover = await canvasBlob(400, 600, function (g, w, h) {
+      var gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, "#26336f"); gr.addColorStop(1, "#d9825b");
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      g.fillStyle = "rgba(255,255,255,.92)"; g.font = "bold 44px sans-serif"; g.textAlign = "center";
+      g.fillText("SAMPLE", w / 2, h / 2 - 10); g.font = "22px sans-serif"; g.fillText("example cover", w / 2, h / 2 + 30);
+    });
+    function ill(color, label) {
+      return canvasBlob(500, 700, function (g, w, h) {
+        g.fillStyle = color; g.fillRect(0, 0, w, h); g.fillStyle = "rgba(255,255,255,.85)";
+        g.beginPath(); g.arc(w / 2, h / 2.4, 120, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "#222"; g.font = "28px sans-serif"; g.textAlign = "center"; g.fillText(label, w / 2, h - 60);
+      });
+    }
+    z.file("images/cover.png", cover);
+    z.file("images/illust1.png", await ill("#4d7c6f", "Example illustration 1"));
+    z.file("images/illust2.png", await ill("#8a5a7a", "Example illustration 2"));
+    z.file("sample.txt", [
+      "Volume 1 Prologue", "",
+      "This is example text made for the sample zip. It is not from any real book.",
+      "A second paragraph follows, so you can see how lines become paragraphs.", "",
+      "[image: illust1.png]", "",
+      "Chapter 1: The Lantern Road", "",
+      "The road bent north past the old mill, and the lantern in her hand swung with each step.",
+      "\"We should stop,\" he said. \"I am *not* walking in the dark.\"", "",
+      "* * *", "",
+      "By morning the fog had lifted from the valley.", "",
+      "Chapter 2: The Quiet Harbor", "",
+      "The harbor was empty except for one boat, and nobody could say who owned it.",
+      "They waited until noon, then left a note on the mast.", "",
+      "[image: illust2.png]"
+    ].join("\n"));
+    var buf = await z.generateAsync({ type: "uint8array" });
+    await loadZip(new File([buf], "Sample Volume 1.zip", { type: "application/zip" }));
+    $("author").value = "Example Author";
+  }
+
+  /* ---------- wiring ---------- */
+  $("zipin").addEventListener("change", function (e) { var f = e.target.files && e.target.files[0]; if (f) loadZip(f); });
+  var drop = $("drop");
+  ["dragenter", "dragover"].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.add("over"); }); });
+  ["dragleave", "drop"].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.remove("over"); }); });
+  drop.addEventListener("drop", function (e) { var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) loadZip(f); });
+  $("sample").addEventListener("click", function () { loadSample().catch(function () { setStatus("Could not create the sample.", true); }); });
+  $("credits").addEventListener("change", function () { $("creditsub").hidden = !$("credits").checked; });
+  $("cssin").addEventListener("change", function (e) {
+    var f = e.target.files && e.target.files[0];
+    if (!f) { S.css = null; $("cssnote").textContent = ""; return; }
+    var r = new FileReader();
+    r.onload = function () { S.css = String(r.result); $("cssnote").textContent = "Using " + f.name + " instead of the default stylesheet."; };
+    r.readAsText(f);
+  });
+  $("build").addEventListener("click", onBuild);
+})();
+</script>
+
+</body></html>
