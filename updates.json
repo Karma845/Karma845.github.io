@@ -1,5 +1,20 @@
 [
   {
+    "title": "Soot Steeped Knight",
+    "url": "https://animestuff.me/docs/assets/html/Susu-mamire-no-Kishi.html",
+    "cover": "https://animestuff.me/docs/assets/html/img/SootSteeped-Knight.jpg",
+    "genres": [
+      "Action",
+      "Adventure",
+      "Drama",
+      "Fantasy",
+      "Mature",
+      "Tragedy"
+    ],
+    "reason": "Volume 5 Added",
+    "timestamp": "2026-12-09T01:50:38.655Z"
+  },
+  {
     "title": "Magical Explorer: Reborn as a Side Character in a Fantasy Dating Sim",
     "url": "https://animestuff.me/docs/assets/html/Magical-Explorer.html",
     "cover": "https://animestuff.me/docs/assets/html/img/Magical-Explorer.jpg",
@@ -709,19 +724,5 @@
     ],
     "reason": "Volume 4 - 5 Added",
     "timestamp": "2026-09-04T04:01:33.828Z"
-  },
-  {
-    "title": "The Case About Two Sisters Becoming Extremely Obsessed With Me After I Saved Them",
-    "url": "https://animestuff.me/docs/assets/html/Otokogirai-na-Bijin-Shimai-wo-Namae-mo-Tsugezuni-Tasuketara-Ittaidounaru.html",
-    "cover": "https://animestuff.me/docs/assets/html/img/u10423-525d9a70-13de-4f38-9252-d78a8e1e36e5.jpg",
-    "genres": [
-      "Comedy",
-      "Drama",
-      "Ecchi",
-      "Harem",
-      "School Life"
-    ],
-    "reason": "Volume 7 - 8 Added",
-    "timestamp": "2026-09-03T02:04:46.597Z"
   }
 ]
