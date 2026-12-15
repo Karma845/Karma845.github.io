@@ -1,23 +1,51 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>EPUB → PDF</title>
+<title>EPUB Tools: Zip → EPUB and EPUB → PDF</title>
+<meta name="claude:search" content="Two tools on one page. Zip to EPUB Builder turns a zip of a text file or JSON chapters plus images into an EPUB with cover, illustrations page, table of contents and credits. EPUB to PDF converts any EPUB into a PDF that follows its CSS, with cover, illustrations on their own pages and bookmarks. Light novel EPUB maker and converter. Runs in the browser.">
 <style>
 :root{--bg:#faf8f5;--fg:#2a2623;--mut:#7a726b;--card:#fff;--bd:#e3ddd5;--ac:#b4532a;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1b19;--fg:#ece7e1;--mut:#a39a91;--card:#272421;--bd:#3a3632;--ac:#e08a5e;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#1d1b19;--fg:#ece7e1;--mut:#a39a91;--card:#272421;--bd:#3a3632;--ac:#e08a5e;color-scheme:dark}
 html,body{margin:0}body{background:var(--bg);color:var(--fg);font:16px/1.55 Georgia,'Times New Roman',serif}
-main{max-width:820px;margin:0 auto;padding:28px 18px 60px}h1{font-size:1.7em;margin:.2em 0}p.sub{color:var(--mut);margin:0 0 22px}
+main{max-width:760px;margin:0 auto;padding:28px 18px 60px}h1{font-size:1.7em;margin:.2em 0}p.sub{color:var(--mut);margin:0 0 22px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:18px;margin:16px 0}
-#drop{border:2px dashed var(--bd);text-align:center;padding:38px 16px;cursor:pointer}#drop.on{border-color:var(--ac)}
+#drop{border:2px dashed var(--bd);text-align:center;padding:38px 16px;cursor:pointer;border-radius:12px}#drop.on{border-color:var(--ac)}
 label{display:block;font:600 .8em system-ui,sans-serif;color:var(--mut);margin:12px 0 4px;text-transform:uppercase;letter-spacing:.04em}
-input,select,textarea{width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg);font:15px system-ui,sans-serif}
-textarea{min-height:70px;font-family:ui-monospace,monospace;font-size:13px}
-button{background:var(--ac);color:#fff;border:0;border-radius:9px;padding:11px 18px;font:600 15px system-ui,sans-serif;cursor:pointer}button.s{background:var(--bd);color:var(--fg)}button:disabled{opacity:.5}
-.row{display:flex;gap:10px;flex-wrap:wrap}.row>div{flex:1;min-width:140px}
-#fr{width:100%;height:540px;border:1px solid var(--bd);border-radius:8px;background:#fff}
+input[type=text],select{width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg);font:15px system-ui,sans-serif}
+button{background:var(--ac);color:#fff;border:0;border-radius:9px;padding:11px 20px;font:600 15px system-ui,sans-serif;cursor:pointer}button:disabled{opacity:.5}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>div{flex:1;min-width:200px}
+#thumbs{display:flex;gap:8px;overflow-x:auto;padding:4px 0}#thumbs img{height:90px;border-radius:5px;border:3px solid transparent;cursor:pointer}#thumbs img.c{border-color:var(--ac)}
+#chs{max-height:340px;overflow:auto}#chs div{display:flex;gap:8px;align-items:center;margin:5px 0;font:13px system-ui,sans-serif;color:var(--mut)}#chs input{flex:1}
 #msg{font:14px system-ui,sans-serif;color:var(--mut);margin-top:12px;white-space:pre-wrap}.ok{color:var(--ac)!important}
-</style></head><body><main>
+
+button.s{background:var(--bd);color:var(--fg)}
+#tabPdf input[type=number],#tabPdf textarea{width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg);font:15px system-ui,sans-serif}
+#tabPdf textarea{min-height:70px;font-family:ui-monospace,monospace;font-size:13px}
+#fr{width:100%;height:540px;border:1px solid var(--bd);border-radius:8px;background:#fff}
+#tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;gap:8px;padding:10px 18px;background:var(--bg);border-bottom:1px solid var(--bd);max-width:820px;margin:0 auto}
+#tabs button{background:transparent;color:var(--mut);border:1px solid var(--bd);padding:9px 16px}#tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+main{max-width:820px}
+</style></head><body>
+<nav id="tabs"><button data-t="zip" class="on">Zip → EPUB</button><button data-t="pdf">EPUB → PDF</button></nav>
+<main>
+<section id="tabZip">
+<h1>Zip → EPUB Builder</h1>
+<p class="sub">Drop a zip with one <b>.txt</b> (or JSON files named <b>ch1, ch2.1, pro, int2, final, ss</b>) plus an <b>image</b> folder. Everything runs in your browser; nothing is uploaded.</p>
+<div id="drop" class="card">Drop your .zip here, or click to choose<input id="f" type="file" accept=".zip,application/zip,application/x-zip-compressed,application/octet-stream" hidden></div>
+<div id="msg"></div>
+<div id="app" hidden>
+ <div class="card"><div class="row"><div><label>Book title</label><input type="text" id="t"></div><div><label>Author (optional)</label><input type="text" id="a"></div></div>
+  <label><input type="checkbox" id="cr" checked> Add Credits page at the end</label>
+  <label>Credits – translation link</label><input type="text" id="tl" value="https://cclawtranslations.home.blog/">
+  <label>Import your own CSS (optional – replaces the default stylesheet)</label><input type="file" id="css" accept=".css,text/css">
+  <label><input type="checkbox" id="vol" checked> Remove “Volume N” from chapter titles</label>
+  <label>Cover (click an image) – all images not used inline go on the Illustration page</label><div id="thumbs"></div></div>
+ <div class="card"><label>Chapters – edit titles, reorder with ▲ ▼, remove with ✕</label><div id="chs"></div></div>
+ <button id="go">Build EPUB</button> <button id="topdf" class="s" hidden>Convert this EPUB to PDF →</button>
+</div>
+</section>
+<section id="tabPdf" hidden>
 <h1>EPUB → PDF</h1>
 <p class="sub">Drop an EPUB. Its own CSS (alignment, spacing, page breaks, sizes) drives the page layout, and one click downloads a real PDF named after your EPUB. Nothing is uploaded.</p>
 <div id="drop" class="card">Drop your .epub here, or click to choose<input id="f" type="file" accept=".epub,application/epub+zip" hidden></div>
@@ -28,14 +56,128 @@ button{background:var(--ac);color:#fff;border:0;border-radius:9px;padding:11px 1
   <div><label>Font size (pt, blank = EPUB’s)</label><input id="fs" type="number" value="11" min="6" max="24" step=".5"></div></div>
   <label><input type="checkbox" id="ip" checked style="width:auto"> Put each illustration on its own page (nothing above or below it)</label>
   <label><input type="checkbox" id="ch" checked style="width:auto"> Center every h1 / h2 heading</label>
+  <label><input type="checkbox" id="sb" checked style="width:auto"> Smart section breaks (new page only where a chapter really starts)</label>
   <label>Extra CSS (optional, applied last)</label><textarea id="xc" placeholder="p{text-indent:1.2em}"></textarea></div>
  <div class="card"><label>Preview (the PDF itself is paginated)</label><iframe id="fr" title="preview"></iframe></div>
  <div class="row"><button id="pr">Save PDF</button></div>
  <div id="msg"></div>
 </div>
+</section>
 </main>
-<script>
-const $=s=>document.querySelector(s),dec=new TextDecoder(),esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+<script>window.showTab=t=>{const pdf=t==='pdf';document.getElementById('tabZip').hidden=pdf;document.getElementById('tabPdf').hidden=!pdf;
+ document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));try{window.scrollTo(0,0)}catch{}};
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>window.showTab(b.dataset.t));</script>
+<script>(()=>{const root=document.getElementById('tabZip');
+
+const $=s=>root.querySelector(s),esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'),enc=new TextEncoder(),dec=new TextDecoder();
+const T=new Uint32Array(256).map((_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n>>>0});
+const crc=b=>{let c=~0;for(let i=0;i<b.length;i++)c=T[(c^b[i])&255]^(c>>>8);return ~c>>>0};
+async function readZip(buf){const v=new DataView(buf),u=new Uint8Array(buf);let e=u.length-22;while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;
+ const n=v.getUint16(e+10,true);let p=v.getUint32(e+16,true);const out={};
+ for(let i=0;i<n;i++){const m=v.getUint16(p+10,true),cs=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),lo=v.getUint32(p+42,true);
+  const name=dec.decode(u.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;if(name.endsWith('/')||/__MACOSX|\.DS_Store/.test(name))continue;
+  const ln=v.getUint16(lo+26,true),lx=v.getUint16(lo+28,true),d=u.subarray(lo+30+ln+lx,lo+30+ln+lx+cs);
+  out[name]=m===0?d:new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())}
+ return out}
+function writeZip(files){const parts=[],cd=[];let off=0;
+ for(const [name,data] of files){const nb=enc.encode(name),c=crc(data),h=new DataView(new ArrayBuffer(30)),d=new DataView(new ArrayBuffer(46));
+  h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x800,true);h.setUint32(14,c,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nb.length,true);parts.push(h,nb,data);
+  d.setUint32(0,0x02014b50,true);d.setUint16(4,20,true);d.setUint16(6,20,true);d.setUint16(8,0x800,true);d.setUint32(16,c,true);d.setUint32(20,data.length,true);d.setUint32(24,data.length,true);d.setUint16(28,nb.length,true);d.setUint32(42,off,true);cd.push(d,nb);off+=30+nb.length+data.length}
+ const sz=cd.reduce((a,x)=>a+x.byteLength,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,sz,true);e.setUint32(16,off,true);
+ return new Blob([...parts,...cd,e],{type:'application/epub+zip'})}
+
+const D=/^-{5,}$/,H=/^(?:(?:[Aa]rc|ARC|[Ee]pisode|EPISODE|[Cc]hapter|CHAPTER|[Pp]art|PART|[Vv]olume|[Bb]ook|[Aa]ct|[Ee]p|[Cc]h)\.?\s*(?:\d+(?:\.\d+)?|[IVXLC]+)(?:\s*[:.\-–—]\s*\S.*|\s+[A-Z“"‘'].*)?|(?:[Pp]rologue|PROLOGUE|[Ee]pilogue|EPILOGUE|[Ii]nterlude|[Aa]fterword|[Ff]inal [Cc]hapter|[Ss]hort [Ss]tory|[Ss]ide [Ss]tory|[Ii]ntermission)(?:\s*[:.\-–—]\s*\S.*)?|\d{1,4}[.:)]?|\d{1,4}[.:)]\s+\S.*)$/,SEP=/^[\*＊◇◆★☆\s]{3,}$/;
+function parseTxt(text,mode){const L=text.replace(/\r/g,'').split('\n'),ch=[];let title='',cur=null,s0=0;
+ if(L[1]&&/^={5,}$/.test(L[1].trim())){title=L[0].trim();s0=2}
+ const nn=i=>{i++;while(i<L.length&&!L[i].trim())i++;return i};
+ for(let i=s0;i<L.length;i++){const t=L[i].trim();if(!t||D.test(t)||/^={5,}$/.test(t))continue;
+  const j=nn(i),hm=t.match(/^<h[1-6][^>]*>(.*?)<\/h[1-6]>$/i),isH=hm?true:mode?(((/^\d/.test(t))?t.length<=100:t.length<=220)&&H.test(t)&&(i===0||!L[i-1].trim())):(j<L.length&&D.test(L[j].trim())&&!t.startsWith('<img'));
+  if(isH){let h=hm?hm[1].replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#0?39;|&apos;/g,"'").trim():t;if(/^\d{1,4}[.:)]?$/.test(h))h='Chapter '+parseInt(h,10);const m=h.match(/^Chapter (\d+(?:\.\d+)?)\.? (.+?) Ch \1\. (.+)$/);if(m&&m[2]===m[3])h=`Chapter ${m[1]}: ${m[2]}`;const pv=ch[ch.length-1],num=s=>(s.match(/\d+(?:\.\d+)?/)||[])[0],kw=s=>(s.match(/^[A-Za-z]+/)||[''])[0].toLowerCase();
+  if(pv&&!pv.items.length&&num(h)!==undefined&&num(h)===num(pv.title)&&(/^\d/.test(h)||kw(h)===kw(pv.title))){pv.title=/^\d/.test(h)?pv.title+': '+h.replace(/^\d+(?:\.\d+)?[.:)]?\s*/,''):h;pv.hs.push(h);cur=pv;continue}
+  if(pv&&!pv.items.length&&(pv.hs.length>=2||/^\S+\s+\d+\s*[—–]\s*\S/.test(pv.title))){pv.hs.push(h);pv.title=h;cur=pv;continue}
+  cur={title:h,items:[],hs:[h]};ch.push(cur);continue}
+  if(!cur)continue;const g=t.match(/^<img src=\\?"?([^"\\ ]+)/);
+  if(g)cur.items.push({img:g[1]});else if(SEP.test(t))cur.items.push({sep:1});
+  else if(/^<p>.*<\/p>$/.test(t)){const q=t.slice(3,-4);if(SEP.test(q.replace(/&nbsp;/g,' ')))cur.items.push({sep:1});else if(q.replace(/<[^>]+>|&nbsp;/g,'').trim())cur.items.push({h:q.replace(/<(?!\/?(?:em|i|b|strong)\b)[^>]*>/gi,'')})}else cur.items.push({p:t.replace(/\\\*/g,'*')})}
+ let la='';ch.forEach(c=>{if(c.hs&&c.hs.length>=3){const a=c.hs[c.hs.length-2],k=s=>(s.match(/^[A-Za-z]+/)||[''])[0].toLowerCase();if(k(a)!==k(c.title)&&a!==la){c.items.unshift({p:a});la=a}}});
+ return{title,ch}}
+function jinfo(n){const b=n.split('/').pop().replace(/\.json$/i,''),m=b.match(/^(?:ch)?(\d+)(?:\.(\d+))?$/i);if(m)return{g:'c'+m[1],r:+m[1],part:+(m[2]||0),tag:''};
+ const t=b.toLowerCase(),i=t.match(/^int(?:erlude)?[\s_.-]*(\d+)?(?:[._-](\d+))?/);
+ if(/^pro/.test(t))return{g:'pro',r:-1,part:0,tag:'pro',name:'Prologue'};
+ if(/^final/.test(t))return{g:'final',r:1e5,part:0,tag:'final',name:'Final Chapter'};
+ if(/^epi/.test(t))return{g:'epi',r:2e5,part:0,tag:'epi',name:'Epilogue'};
+ if(/^aft/.test(t))return{g:'aft',r:3e5,part:0,tag:'afterword',name:'Afterword'};
+ if(/^ss/.test(t))return{g:'ss',r:1e6,part:0,tag:'ss',name:'Short Story'};
+ if(i)return{g:'int'+(i[1]||b),r:i[1]?+i[1]+.5:5e4,part:+(i[2]||0),tag:'int',name:'Interlude'};return null}
+function parseJson(files){const nm=Object.keys(files).filter(n=>/\.json$/i.test(n)&&jinfo(n)),groups={};
+ nm.sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).sort((a,b)=>jinfo(a).part-jinfo(b).part).forEach(n=>(groups[jinfo(n).g]??=[]).push(n));
+ return{title:'',ch:Object.keys(groups).sort((a,b)=>jinfo(groups[a][0]).r-jinfo(groups[b][0]).r).map(k=>{let items=[],title='';const f=jinfo(groups[k][0]);groups[k].forEach(n=>{let r=dec.decode(files[n]),d;
+  try{d=JSON.parse(r)}catch{d=JSON.parse(r.replace(/"(\s*\n\s*")/g,'",$1').replace(/,(\s*\])/g,'$1'))}
+  title||=d.title||'';(d.content||[]).forEach(s=>{s=String(s).trim();if(!s||s==='"')return;const g=s.match(/^\[img\](.+)$/);
+   items.push(g?{img:g[1].trim()}:/^[＊*]$/.test(s)?{sep:1}:{p:s})})});
+  title=title.replace(/^Volume \d+\s+/,'');if(groups[k].length>1)title=title.replace(/\s+\d+$/,'');return{title:title||f.name||'Chapter '+k.slice(1),items,tag:f.tag}})}}
+let S=null;
+async function load(file){try{await load0(file)}catch(e){msg('Could not read this zip: '+(e.message||e))}}
+function parseHtml(z){const nm=Object.keys(z).filter(n=>/\.x?html?$/i.test(n)&&!/nav|toc|cover/i.test(n.split('/').pop())).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+ return{title:'',ch:nm.map(n=>{const d=new DOMParser().parseFromString(dec.decode(z[n]),'text/html'),items=[];let t=(d.querySelector('h1,h2')||d.querySelector('title')||{}).textContent||n.split('/').pop().replace(/\.x?html?$/i,'');
+  d.body.querySelectorAll('p,img,image,hr').forEach(e=>{if(e.tagName==='P'){const s=e.textContent.replace(/\s+/g,' ').trim();if(s)items.push({p:s})}else if(e.tagName==='HR')items.push({sep:1});else{const s=(e.getAttribute('src')||e.getAttribute('xlink:href')||e.getAttribute('href')||'').split('/').pop();if(s)items.push({img:s})}});
+  return{title:t.replace(/\s+/g,' ').trim(),items}}).filter(c=>c.items.length)}}
+async function load0(file){msg('Reading zip…');const z=await readZip(await file.arrayBuffer()),imgs={};
+ for(const [n,d] of Object.entries(z))if(/\.(jpe?g|png|webp|gif)$/i.test(n))imgs[n.split('/').pop()]=d;
+ const txt=Object.keys(z).find(n=>/\.txt$/i.test(n));let p;
+ if(txt){const t=dec.decode(z[txt]);p=parseTxt(t,1);if(p.ch.length<2)p=parseTxt(t,0);if(!p.title)p.title=txt.split('/').pop().replace(/\.txt$/i,'').replace(/_/g,' ').trim()}
+ else{p=parseJson(z);if(!p.ch.length)p=parseHtml(z)}
+ if(!p.ch.length){const c={};Object.keys(z).forEach(n=>{const e=(n.match(/\.([a-z0-9]+)$/i)||[0,'other'])[1].toLowerCase();c[e]=(c[e]||0)+1});return msg('No chapters found. I looked for a .txt file, ch*.json files, or .xhtml/.html chapter pages. This zip contains: '+(Object.entries(c).map(([k,v])=>v+' .'+k).join(', ')||'no files')+'.')}
+ const lc={},st={};Object.keys(imgs).forEach(k=>{lc[k.toLowerCase()]=k;const s=k.replace(/\.[^.]+$/,'').toLowerCase();st[s]=st[s]===undefined?k:null});
+ const miss=new Set();p.ch.forEach(c=>c.items.forEach(i=>{if(i.img){const b=i.img.split('/').pop(),r=imgs[b]?b:lc[b.toLowerCase()]||st[b.replace(/\.[^.]+$/,'').toLowerCase()];if(r)i.img=r;else miss.add(b)}}));
+ const used=new Set(p.ch.flatMap(c=>c.items.filter(i=>i.img).map(i=>i.img))),names=Object.keys(imgs).sort((a,b)=>parseInt(a)-parseInt(b)||a.localeCompare(b)),extras=names.filter(n=>!used.has(n));
+ S={p,imgs,names,extras,cover:extras[0]||names[0]};
+ $('#t').value=p.title;$('#app').hidden=false;
+ $('#thumbs').innerHTML='';names.forEach(n=>{const im=new Image();im.src=URL.createObjectURL(new Blob([imgs[n]]));im.title=n+(used.has(n)?' (inline)':'');im.className=n===S.cover?'c':'';
+  im.onclick=()=>{S.cover=n;[...$('#thumbs').children].forEach(x=>x.classList.toggle('c',x===im))};$('#thumbs').append(im)});
+ render();
+ msg(`Found ${p.ch.length} chapters, ${names.length} images (${extras.length} for the Illustration page). Check the cover, then build.${miss.size?` Warning: ${miss.size} image tag(s) point to files that aren't in the zip (${[...miss].join(', ')}).`:''}`,1)}
+function render(){const box=$('#chs');box.innerHTML='';S.p.ch.forEach((c,i)=>{const d=document.createElement('div'),inp=document.createElement('input'),mk=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.style.cssText='padding:4px 9px;background:var(--bd);color:var(--fg)';b.onclick=f;return b};
+  inp.type='text';inp.value=c.title;inp.oninput=()=>c.title=inp.value;
+  d.append(String(i+1).padStart(2,'0'),inp,c.tag||'',mk('▲',()=>mv(i,-1)),mk('▼',()=>mv(i,1)),mk('✕',()=>{S.p.ch.splice(i,1);render()}));box.append(d)})}
+function mv(i,d){const a=S.p.ch,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];render()}
+function msg(t,ok){const m=$('#msg');m.textContent=t;m.className=ok?'ok':''}
+const CRED='<?xml version="1.0" encoding="utf-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><title>Credits</title><link href="../Styles/stylesheet.css" type="text/css" rel="stylesheet" /></head><body><h1>Credits</h1>\n\n<p><strong>EPUB/PDF:</strong></p>\n<a href="https://animestuff.me/">https://animestuff.me/</a>\n\n<p><strong>Translation:</strong></p>\n<a href="https://cclawtranslations.home.blog/">https://cclawtranslations.home.blog/</a>\n\n<p><strong>Telegram:</strong></p>\n<a href="https://t.me/animestuff2023">https://t.me/animestuff2023</a></body></html>';
+const CSS='body{margin:0;padding:0 3%;line-height:1.6;text-align:justify}\nh1{font-size:1.4em;text-align:center;margin:1.5em 0 1.2em;line-height:1.3;page-break-before:always}\np{margin:0 0 .8em 0;text-indent:0}\np.sep{text-align:center;margin:1.2em 0}\ndiv.illus{text-align:center;margin:1em 0;page-break-inside:avoid}\ndiv.illus img{max-width:100%;max-height:95vh;height:auto;width:auto}\ndiv.cover{text-align:center;margin:0;padding:0}\ndiv.cover img{max-width:100%;max-height:100vh;height:auto;width:auto}\nnav ol{list-style:none;padding-left:0}\nnav li{margin:.5em 0}\na{color:inherit}\n';
+const page=(b,t)=>`<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="en" xml:lang="en">\n<head>\n<meta charset="utf-8" />\n<title>${esc(t)}</title>\n<link rel="stylesheet" href="../Styles/stylesheet.css" type="text/css" />\n</head>\n<body>\n${b}\n</body>\n</html>\n`;
+const im=(n,a='Illustration')=>`<div class="illus"><img src="../Images/${esc(n)}" alt="${a}" /></div>`;
+async function build(){const{p,imgs,names,extras}=S,title=$('#t').value.trim()||'Untitled',author=$('#a').value.trim(),cr=$('#cr').checked,F=[];
+ const id='urn:uuid:'+crypto.randomUUID(),mt=n=>/png$/i.test(n)?'image/png':/webp$/i.test(n)?'image/webp':/gif$/i.test(n)?'image/gif':'image/jpeg',
+ chs=p.ch.map((c,i)=>{let t=c.title.trim();if($('#vol').checked)t=t.replace(/^Volume \d+\s+/i,'');return{n:i+1,t,items:c.items}});
+ const A=(n,s)=>F.push([n,typeof s==='string'?enc.encode(s):s]);
+ F.push(['mimetype',enc.encode('application/epub+zip')]);
+ A('META-INF/container.xml','<?xml version="1.0" encoding="utf-8"?>\n<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
+ chs.forEach(c=>A(`OEBPS/Text/ch${c.n}.xhtml`,page(`<h1>${esc(c.t)}</h1>\n`+c.items.map(x=>x.img?(imgs[x.img]?im(x.img):''):x.sep?'<p class="sep">∗ ∗ ∗</p>':x.h!==undefined?`<p>${x.h}</p>`:`<p>${esc(x.p)}</p>`).join('\n'),c.t)));
+ A('OEBPS/Text/cover.xhtml',page(`<div class="cover"><img src="../Images/${esc(S.cover)}" alt="Cover" /></div>`,'Cover'));
+ const ex=[...new Set([S.cover,...extras])].filter(n=>imgs[n]);A('OEBPS/Text/Illustration.xhtml',page(ex.map((n,i)=>im(n,'Illustration '+(i+1))).join('\n'),'Illustrations'));
+ if(cr){const tl=($('#tl').value.trim()||'https://cclawtranslations.home.blog/').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');A('OEBPS/Text/Credits.xhtml',CRED.split('https://cclawtranslations.home.blog/').join(tl))}
+ const toc=[['Cover','cover'],['Illustrations','Illustration'],['Table of Contents','nav'],...chs.map(c=>[c.t,'ch'+c.n]),...(cr?[['Credits','Credits']]:[])];
+ A('OEBPS/Text/nav.xhtml',page(`<nav epub:type="toc" id="toc"><h1>Table of Contents</h1><ol>\n${toc.filter(x=>x[1]!=='nav').map(x=>`<li><a href="${x[1]}.xhtml">${esc(x[0])}</a></li>`).join('\n')}\n</ol></nav>`,'Table of Contents'));
+ A('OEBPS/toc.ncx',`<?xml version="1.0" encoding="utf-8"?>\n<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="${id}"/><meta name="dtb:depth" content="1"/><meta name="dtb:totalPageCount" content="0"/><meta name="dtb:maxPageNumber" content="0"/></head><docTitle><text>${esc(title)}</text></docTitle><navMap>\n${toc.map((x,i)=>`<navPoint id="np${i+1}" playOrder="${i+1}"><navLabel><text>${esc(x[0])}</text></navLabel><content src="Text/${x[1]}.xhtml"/></navPoint>`).join('\n')}\n</navMap></ncx>`);
+ A('OEBPS/Styles/stylesheet.css',customCss?customCss+(/illus/.test(customCss)?'':'\ndiv.illus,div.cover{text-align:center}\ndiv.illus img,div.cover img{max-width:100%;height:auto}\n'):CSS);
+ names.forEach(n=>A('OEBPS/Images/'+n,imgs[n]));
+ const man=['<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>','<item id="css" href="Styles/stylesheet.css" media-type="text/css"/>',...toc.map(x=>`<item id="${x[1]}" href="Text/${x[1]}.xhtml" media-type="application/xhtml+xml"${x[1]==='nav'?' properties="nav"':''}/>`),
+  ...names.map((n,i)=>`<item id="img${i}" href="Images/${esc(n)}" media-type="${mt(n)}"${n===S.cover?' properties="cover-image"':''}/>`)];
+ A('OEBPS/content.opf',`<?xml version="1.0" encoding="utf-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="en"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bookid">${id}</dc:identifier><dc:title>${esc(title)}</dc:title>${author?`<dc:creator>${esc(author)}</dc:creator>`:''}<dc:language>en</dc:language><meta property="dcterms:modified">${new Date().toISOString().slice(0,19)}Z</meta><meta name="cover" content="img${names.indexOf(S.cover)}"/></metadata>\n<manifest>\n${man.join('\n')}\n</manifest>\n<spine toc="ncx">\n${toc.map(x=>`<itemref idref="${x[1]}"/>`).join('\n')}\n</spine></package>`);
+ return writeZip(F)}
+$('#go').onclick=async()=>{try{$('#go').disabled=true;msg('Building…');const blob=await build(),fn=($('#t').value.trim().replace(/[^\w\- ]+/g,'').replace(/\s+/g,'_').slice(0,60)||'book')+'.epub';window.__lastEpub={blob,fn};$('#topdf').hidden=false;let d=null;try{d=await claude.use('downloads')}catch{}
+ if(d)await d.save({filename:fn,data:blob});else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click()}
+ msg(`Done: ${fn} (${(blob.size/1048576).toFixed(1)} MB)`,1)}catch(e){msg('Could not finish: '+(e.message||e.code||e))}finally{$('#go').disabled=false}};
+let customCss='';$('#css').onchange=async e=>{const f=e.target.files[0];customCss=f?await f.text():'';msg(f?`Custom CSS loaded: ${f.name}. It will replace the default stylesheet.`:'Using the default stylesheet.',1)};
+const dz=$('#drop');dz.onclick=()=>$('#f').click();$('#f').onchange=e=>{const f=e.target.files[0];e.target.value='';f&&load(f)};
+dz.ondragover=e=>{e.preventDefault();dz.classList.add('on')};dz.ondragleave=()=>dz.classList.remove('on');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('on');e.dataTransfer.files[0]&&load(e.dataTransfer.files[0])};
+
+$('#topdf').onclick=()=>window.sendToPdf&&window.sendToPdf(window.__lastEpub);
+
+})();</script>
+<script>(()=>{const root=document.getElementById('tabPdf');
+
+const $=s=>root.querySelector(s),dec=new TextDecoder(),esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 async function readZip(buf){const v=new DataView(buf),u=new Uint8Array(buf);let e=u.length-22;while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;
  const n=v.getUint16(e+10,true);let p=v.getUint32(e+16,true);const out={};
  for(let i=0;i<n;i++){const m=v.getUint16(p+10,true),cs=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),lo=v.getUint32(p+42,true);
@@ -47,25 +189,30 @@ const dir=p=>p.includes('/')?p.slice(0,p.lastIndexOf('/')+1):'';
 const norm=(d,rel)=>{rel=decodeURIComponent(rel.split('#')[0].split('?')[0]);const o=[];for(const p of(rel[0]==='/'?rel.slice(1):d+rel).split('/')){if(p==='..')o.pop();else if(p&&p!=='.')o.push(p)}return o.join('/')};
 const MIME={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp',svg:'image/svg+xml',ttf:'font/ttf',otf:'font/otf',woff:'font/woff',woff2:'font/woff2'};
 let E=null;const cache=new Map();
+function rs(b,rel){const p=norm(b,rel||'');if(E.z[p])return p;if(!E.lc){E.lc={};E.bn={};for(const k of Object.keys(E.z)){E.lc[k.toLowerCase()]=k;const n=k.split('/').pop().toLowerCase();E.bn[n]=E.bn[n]===undefined?k:null}}
+ return E.lc[p.toLowerCase()]||E.bn[p.split('/').pop().toLowerCase()]||p}
 function dataUrl(p){if(!cache.has(p))cache.set(p,new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(new Blob([E.z[p]],{type:MIME[p.split('.').pop().toLowerCase()]||'application/octet-stream'}))}));return cache.get(p)}
 const msg=(t,ok)=>{const m=$('#msg');m.textContent=t;m.className=ok?'ok':''};
-async function fixCss(t,base){let o='',last=0;for(const m of t.matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g)){o+=t.slice(last,m.index);const u=m[1],p=norm(base,u);o+=(/^(data:|https?:|#)/.test(u)||!E.z[p])?m[0]:`url("${await dataUrl(p)}")`;last=m.index+m[0].length}return o+t.slice(last)}
+async function fixCss(t,base){let o='',last=0;for(const m of t.matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g)){o+=t.slice(last,m.index);const u=m[1],p=rs(base,u);o+=(/^(data:|https?:|#)/.test(u)||!E.z[p])?m[0]:`url("${await dataUrl(p)}")`;last=m.index+m[0].length}return o+t.slice(last)}
 async function load(f){try{msg('Reading EPUB…');const z=await readZip(await f.arrayBuffer()),ct=z['META-INF/container.xml'];if(!ct)return msg('This does not look like an EPUB (no META-INF/container.xml).');
  const rf=new DOMParser().parseFromString(dec.decode(ct),'application/xml').querySelector('rootfile').getAttribute('full-path'),od=dir(rf),opf=new DOMParser().parseFromString(dec.decode(z[rf]),'application/xml'),man={};
  [...opf.getElementsByTagName('item')].forEach(i=>man[i.getAttribute('id')]=norm(od,i.getAttribute('href')));
  const spine=[...opf.getElementsByTagName('itemref')].map(i=>man[i.getAttribute('idref')]).filter(p=>p&&z[p]);
- E={base:f.name.replace(/\.epub$/i,''),z,spine,title:(opf.getElementsByTagName('dc:title')[0]||{}).textContent||f.name.replace(/\.epub$/i,''),parts:null,cover:false};cache.clear();
+ const its=[...opf.getElementsByTagName('item')],mc=[...opf.getElementsByTagName('meta')].find(m=>m.getAttribute('name')==='cover'),ci0=its.find(i=>/cover-image/.test(i.getAttribute('properties')||''))||(mc&&its.find(i=>i.getAttribute('id')===mc.getAttribute('content')));
+ E={author:(opf.getElementsByTagName('dc:creator')[0]||{}).textContent||'',coverImg:ci0?norm(od,ci0.getAttribute('href')):'',base:f.name.replace(/\.epub$/i,''),z,spine,title:(opf.getElementsByTagName('dc:title')[0]||{}).textContent||f.name.replace(/\.epub$/i,''),parts:null,cover:false};cache.clear();
  $('#app').hidden=false;$('#nm').textContent=E.title+' · '+spine.length+' sections';msg('Applying the EPUB’s CSS…');await prep();await renderFrame();msg('Ready. Click Save PDF.',1)}catch(e){msg('Could not read this EPUB: '+(e.message||e))}}
 async function prep(){const secs=[],seen=new Set(),css=[],idx={};E.spine.forEach((p,i)=>idx[p]=i);
  for(const [i,p] of E.spine.entries()){const d=new DOMParser().parseFromString(dec.decode(E.z[p]),'text/html'),b=dir(p),body=d.body;if(!body)continue;
   for(const l of d.querySelectorAll('link[rel~=stylesheet]')){const cp=norm(b,l.getAttribute('href'));if(E.z[cp]&&!seen.has(cp)){seen.add(cp);css.push(await fixCss(dec.decode(E.z[cp]),dir(cp)))}}
   for(const s of d.querySelectorAll('style'))css.push(await fixCss(s.textContent,b));
-  for(const el of body.querySelectorAll('[src]')){const sp=norm(b,el.getAttribute('src'));if(E.z[sp])el.setAttribute('src',await dataUrl(sp))}
+  for(const el of body.querySelectorAll('[src]')){const sp=rs(b,el.getAttribute('src'));if(E.z[sp])el.setAttribute('src',await dataUrl(sp))}
+  for(const el of body.querySelectorAll('image')){const k=el.getAttribute('xlink:href')?'xlink:href':'href',sp=rs(b,el.getAttribute(k)||'');if(E.z[sp])el.setAttribute(k,await dataUrl(sp))}
   for(const a of body.querySelectorAll('a[href]')){const h=a.getAttribute('href');if(/^(https?:|mailto:|#)/.test(h))continue;const t=norm(b,h);if(idx[t]!==undefined)a.setAttribute('href','#d'+idx[t])}
-  const cv=!body.textContent.trim()&&body.querySelectorAll('img').length===1&&i<2;if(cv&&i===0)E.cover=true;
+  const cv=!body.textContent.trim()&&body.querySelectorAll('img,image').length===1&&i<3;if(cv&&i===0)E.cover=true;
   secs.push(`<section class="doc${cv?' cv':''}" id="d${i}">${body.innerHTML}</section>`)}
+ if(E.coverImg&&E.z[E.coverImg]&&!secs.slice(0,3).some(x=>x.includes('class="doc cv"'))){secs.unshift(`<section class="doc cv" id="dcov"><img src="${await dataUrl(E.coverImg)}"></section>`);E.cover=true}
  E.parts={body:secs.join('\n'),css:css.join('\n')}}
-function ov(){const fs=+$('#fs').value;return `html,body{margin:0!important;padding:0!important}${fs?`body{font-size:${fs}pt!important}`:''}${$('#ch').checked?'h1,h2{text-align:center!important}':''}\nsection.doc{border-top:1px dashed #bbb}\n${$('#xc').value}`}
+function ov(){const fs=+$('#fs').value;return `html,body{margin:0!important;padding:0!important}${fs?`body{font-size:${fs}pt!important}`:''}${$('#ch').checked?'h1,h2{text-align:center!important}':''}\nsection.doc{border-top:1px dashed #bbb}\nsection.doc svg{display:block;width:100%!important;height:auto!important;max-height:98vh}div.svg_outer,div.svg_inner{height:auto!important;min-height:0!important}\n${$('#xc').value}`}
 const full=()=>`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(E.title)}</title><style>${E.parts.css}</style><style>${ov()}</style></head><body>${E.parts.body}</body></html>`;
 const renderFrame=()=>new Promise(r=>{const f=$('#fr');f.onload=()=>r();f.srcdoc=full()});
 let t0;const show=()=>{clearTimeout(t0);t0=setTimeout(()=>E&&E.parts&&renderFrame(),200)};
@@ -76,68 +223,95 @@ const WIN={0x20AC:128,0x201A:130,0x0192:131,0x201E:132,0x2026:133,0x2020:134,0x2
 const wa=c=>{const k=c.codePointAt(0);return k<256?k:(WIN[k]||(k===0x3000?32:63))};
 const pstr=s=>{let o='';for(const ch of s){const c=wa(ch);o+=(c===40||c===41||c===92?'\\':'')+String.fromCharCode(c)}return '('+o+')'};
 const S8=s=>{const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;return u};
-async function buildPdf(pages,imgs,W,H){const parts=[],offs=[];let len=0;const add=u=>{parts.push(u);len+=u.length};
+async function buildPdf(pages,imgs,W,H,info,ol){const parts=[],offs=[];let len=0;const add=u=>{parts.push(u);len+=u.length};
  const obj=(n,head,data)=>{offs[n]=len;add(S8(`${n} 0 obj\n${head}`));if(data){add(S8('\nstream\n'));add(data);add(S8('\nendstream'))}add(S8('\nendobj\n'))};
- add(S8('%PDF-1.4\n%\xe2\xe3\xcf\xd3\n'));const nI=imgs.length,first=7+nI,N=first+pages.length*2;
- obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,`<< /Type /Pages /Kids [${pages.map((_,i)=>`${first+2*i+1} 0 R`).join(' ')}] /Count ${pages.length} >>`);
+ add(S8('%PDF-1.4\n%\xe2\xe3\xcf\xd3\n'));const nI=imgs.length,first=7+nI,infoN=first+pages.length*2,root=infoN+1,it0=root+1,nO=ol.length,last=nO?it0+nO-1:infoN,pgN=i=>first+2*i+1;
+ obj(1,`<< /Type /Catalog /Pages 2 0 R${nO?` /Outlines ${root} 0 R /PageMode /UseOutlines`:''} >>`);obj(2,`<< /Type /Pages /Kids [${pages.map((_,i)=>`${pgN(i)} 0 R`).join(' ')}] /Count ${pages.length} >>`);
  ['Times-Roman','Times-Bold','Times-Italic','Times-BoldItalic'].forEach((f,i)=>obj(3+i,`<< /Type /Font /Subtype /Type1 /BaseFont /${f} /Encoding /WinAnsiEncoding >>`));
  imgs.forEach((m,i)=>obj(7+i,`<< /Type /XObject /Subtype /Image /Width ${m.w} /Height ${m.h} /ColorSpace /${m.cs||'DeviceRGB'} /BitsPerComponent 8 /Filter /DCTDecode /Length ${m.bytes.length} >>`,m.bytes));
  for(let i=0;i<pages.length;i++){const z=new Uint8Array(await new Response(new Blob([S8(pages[i].ops.join('\n'))]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
   obj(first+2*i,`<< /Length ${z.length} /Filter /FlateDecode >>`,z);
-  obj(first+2*i+1,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W.toFixed(2)} ${H.toFixed(2)}] /Contents ${first+2*i} 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >> /XObject << ${[...pages[i].im].map(k=>`/Im${k} ${7+k} 0 R`).join(' ')} >> >> >>`)}
- const xr=len;add(S8(`xref\n0 ${N}\n0000000000 65535 f \n`+offs.slice(1,N).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${N} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`));
+  obj(pgN(i),`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W.toFixed(2)} ${H.toFixed(2)}] /Contents ${first+2*i} 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >> /XObject << ${[...pages[i].im].map(k=>`/Im${k} ${7+k} 0 R`).join(' ')} >> >> >>`)}
+ obj(infoN,`<< /Title ${pstr(info.title||'')} /Producer (EPUB to PDF)${info.author?` /Author ${pstr(info.author)}`:''} >>`);
+ if(nO){obj(root,`<< /Type /Outlines /First ${it0} 0 R /Last ${last} 0 R /Count ${nO} >>`);ol.forEach((o,k)=>obj(it0+k,`<< /Title ${pstr(o.t.slice(0,120))} /Parent ${root} 0 R${k?` /Prev ${it0+k-1} 0 R`:''}${k<nO-1?` /Next ${it0+k+1} 0 R`:''} /Dest [${pgN(o.pi)} 0 R /XYZ 0 ${Math.min(H,H-o.y+20).toFixed(1)} null] >>`))}
+ const N=last+1,xr=len;add(S8(`xref\n0 ${N}\n0000000000 65535 f \n`+offs.slice(1,N).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${N} /Root 1 0 R /Info ${infoN} 0 R >>\nstartxref\n${xr}\n%%EOF`));
  return new Blob(parts,{type:'application/pdf'})}
 
 /* ---------- layout engine: computed CSS of the rendered EPUB -> PDF pages ---------- */
 function jpegInfo(b){if(b[0]!==255||b[1]!==216)return null;let i=2;while(i<b.length-9){if(b[i]!==255){i++;continue}const m=b[i+1];if(m===255){i++;continue}if(m>=0xC0&&m<=0xCF&&m!==0xC4&&m!==0xC8&&m!==0xCC)return{prec:b[i+4],n:b[i+9]};i+=2+((b[i+2]<<8)|b[i+3])}return null}
 const cx=document.createElement('canvas').getContext('2d');
-const tw=(s,f,sz)=>{cx.font=`${f&2?'italic ':''}${f&1?'bold ':''}100px "Times New Roman","Liberation Serif",Times,serif`;return cx.measureText(s).width*sz/100};
+const FONT=(f,sz)=>`${f&2?'italic ':''}${f&1?'bold ':''}${sz}px "Times New Roman","Liberation Serif",Times,serif`;
+const tw=(s,f,sz)=>{cx.font=FONT(f,100);return cx.measureText(s).width*sz/100};
+const NONWIN=/[^\u0000-\u00FF\u0152\u0153\u0160\u0161\u0178\u017D\u017E\u0192\u02C6\u02DC\u2013\u2014\u2018-\u201A\u201C-\u201E\u2020-\u2022\u2026\u2030\u2039\u203A\u20AC\u2122\u3000]/;
 const rgb=c=>{const m=(c||'').match(/[\d.]+/g);return m&&m.length>=3?m.slice(0,3).map(v=>(+v/255).toFixed(3)).join(' '):'0 0 0'};
-const BRK=/^(page|always|left|right|recto|verso)$/;
-async function toPdf(){const fr=$('#fr'),w=fr.contentWindow,doc=fr.contentDocument,Z={A4:[210,297],A5:[148,210],Letter:[216,279],'6x9':[152,229]}[$('#sz').value],K=72/25.4,PW=Z[0]*K,PH=Z[1]*K,M=Math.max(0,+$('#mg').value||0)*K,CW=PW-2*M,bottom=PH-M,ip=$('#ip').checked;
- const pages=[],imgs=[],imc=new Map();let pg=null,y=0,pmb=0,pend=false,bad=0;
+const BRK=/^(page|always|left|right|recto|verso)$/,isrc=n=>n.getAttribute('src')||n.getAttribute('xlink:href')||n.getAttribute('href')||'';
+const b64=u=>Uint8Array.from(atob(u.split(',')[1]),c=>c.charCodeAt(0));
+async function toPdf(){const fr=$('#fr'),Z={A4:[210,297],A5:[148,210],Letter:[216,279],'6x9':[152,229]}[$('#sz').value],K=72/25.4,PW=Z[0]*K,PH=Z[1]*K,M=Math.max(0,+$('#mg').value||0)*K,CW=PW-2*M,bottom=PH-M,ip=$('#ip').checked,sb=$('#sb').checked,w0=fr.style.width;
+ fr.style.width=Math.round(CW*4/3)+'px';await new Promise(r=>setTimeout(r,80));
+ try{const w=fr.contentWindow,doc=fr.contentDocument,pages=[],imgs=[],imc=new Map(),ol=[];let pg=null,y=0,pmb=0,pend=false,bad=0,warn=0;const names=[];
  const np=()=>{pg={ops:[],im:new Set(),has:false};pages.push(pg);y=M;pmb=0};
- const cs=e=>w.getComputedStyle(e),isBlk=e=>!/^inline/.test(cs(e).display);
- async function imgInfo(src){if(imc.has(src))return imc.get(src);const im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=j;im.src=src});let bytes,cs='DeviceRGB';
-  const raw=Uint8Array.from(atob(src.split(',')[1]),c=>c.charCodeAt(0)),ji=jpegInfo(raw);   /* trust the real bytes, not the file extension */
-  if(ji&&ji.prec===8&&(ji.n===1||ji.n===3)){bytes=raw;cs=ji.n===1?'DeviceGray':'DeviceRGB'}      /* RGB or grayscale JPEG: embed as is */
-  else{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0);bytes=Uint8Array.from(atob(c.toDataURL('image/jpeg',.92).split(',')[1]),x=>x.charCodeAt(0))}   /* PNG/WebP/CMYK: re-encode */
-  const m={n:imgs.length,w:im.naturalWidth,h:im.naturalHeight,bytes,cs};imgs.push(m);imc.set(src,m);return m}
- async function drawImg(src,full){let m;try{m=await imgInfo(src)}catch{bad++;return}
-  const bw=full?PW:CW,bh=full?PH:PH-2*M,s=Math.min(bw/m.w,bh/m.h),dw=m.w*s,dh=m.h*s;
-  if(!pg||(pg.has&&(ip||full||y+dh>bottom)))np();else if(pend)np();pend=false;
-  const top=(ip||full)?(PH-dh)/2:y,x=(PW-dw)/2;pg.ops.push(`q ${dw.toFixed(2)} 0 0 ${dh.toFixed(2)} ${x.toFixed(2)} ${(PH-top-dh).toFixed(2)} cm /Im${m.n} Do Q`);pg.im.add(m.n);pg.has=true;y=top+dh;pmb=0;if(ip||full)pend=true}
- function collect(nodes,out){for(const n of nodes){if(n.nodeType===3){const p=n.parentElement,c=cs(p);out.r.push({t:n.textContent.replace(/\s+/g,' '),sz:parseFloat(c.fontSize)*.75,f:(+c.fontWeight>=600?1:0)|(c.fontStyle==='italic'?2:0),col:rgb(c.color)})}
-  else if(n.nodeType===1){if(n.tagName==='BR')out.r.push({br:1});else if(n.tagName==='IMG')out.i.push(n);else if(!/^(SCRIPT|STYLE)$/.test(n.tagName))collect(n.childNodes,out)}}}
+ const cs=e=>w.getComputedStyle(e),hid=e=>cs(e).display==='none',isBlk=e=>!/^inline/.test(cs(e).display);
+ const addJpeg=(url,iw,ih,csp)=>{const m={n:imgs.length,w:iw,h:ih,bytes:b64(url),cs:csp||'DeviceRGB'};imgs.push(m);return m};
+ async function imgInfo(src){if(imc.has(src))return imc.get(src);const im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=j;im.src=src});const iw=im.naturalWidth||im.width||1000,ih=im.naturalHeight||im.height||1000,raw=b64(src),ji=jpegInfo(raw);let m;
+  if(ji&&ji.prec===8&&(ji.n===1||ji.n===3)){m={n:imgs.length,w:iw,h:ih,bytes:raw,cs:ji.n===1?'DeviceGray':'DeviceRGB'};imgs.push(m)}
+  else{const c=document.createElement('canvas');c.width=iw;c.height=ih;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,iw,ih);g.drawImage(im,0,0,iw,ih);m=addJpeg(c.toDataURL('image/jpeg',.92),iw,ih)}
+  imc.set(src,m);return m}
+ async function drawImg(src,full){let m;try{m=await imgInfo(src)}catch{bad++;names.push(String(src).split('/').pop().slice(0,40));return}
+  const small=!full&&Math.max(m.w,m.h)<300,own=!full&&ip&&!small,s=Math.min((full?PW:CW)/m.w,(full?PH:PH-2*M)/m.h,small?.75:1e9),dw=m.w*s,dh=m.h*s;
+  if(!pg||(pg.has&&(own||full||y+dh>bottom)))np();else if(pend)np();pend=false;
+  const top=(own||full)?(PH-dh)/2:y,x=(PW-dw)/2;pg.ops.push(`q ${dw.toFixed(2)} 0 0 ${dh.toFixed(2)} ${x.toFixed(2)} ${(PH-top-dh).toFixed(2)} cm /Im${m.n} Do Q`);pg.im.add(m.n);pg.has=true;y=top+dh;pmb=small?4:0;if(own||full)pend=true}
+ function collect(nodes,out){for(const n of nodes){if(n.nodeType===3){const p=n.parentElement,c=cs(p),tt=c.textTransform;let t=n.textContent;
+   if(/^pre/.test(c.whiteSpace)){t.replace(/\t/g,'    ').split('\n').forEach((ln,k,a)=>{out.r.push({t:ln,pre:1,sz:parseFloat(c.fontSize)*.75,f:0,col:rgb(c.color),cc:c.color});if(k<a.length-1)out.r.push({br:1})});continue}
+   t=t.replace(/\s+/g,' ');if(tt==='uppercase')t=t.toUpperCase();else if(tt==='lowercase')t=t.toLowerCase();else if(tt==='capitalize')t=t.replace(/(^|\s)(\S)/g,(_,a,b)=>a+b.toUpperCase());
+   out.r.push({t,sz:parseFloat(c.fontSize)*.75,f:(+c.fontWeight>=600?1:0)|(c.fontStyle==='italic'?2:0),col:rgb(c.color),cc:c.color})}
+  else if(n.nodeType===1){const g=n.tagName;if(g==='BR')out.r.push({br:1});else if(g==='IMG'||g==='image')out.i.push(n);else if(/^(SCRIPT|STYLE|RT|RP)$/.test(g)||hid(n))continue;else collect(n.childNodes,out)}}}
+ function indent(el){let l=0,r=0;for(let e=el;e&&e.tagName!=='SECTION'&&e!==doc.body;e=e.parentElement){const c=cs(e);l+=(parseFloat(c.marginLeft)||0)+(parseFloat(c.paddingLeft)||0);r+=(parseFloat(c.marginRight)||0)+(parseFloat(c.paddingRight)||0)}return[Math.min(l*.75,CW*.4),Math.min(r*.75,CW*.4)]}
+ async function rline(L,pos,lh,ms){const S=3,c=document.createElement('canvas');c.width=Math.ceil(CW*S);c.height=Math.ceil(lh*S);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+  L.w.forEach((t,k)=>{g.font=FONT(t.f,t.sz*S);g.fillStyle=t.cc||'#000';g.fillText(t.s,(pos[k]-M)*S,(lh*.5+ms*.32)*S)});
+  const m=addJpeg(c.toDataURL('image/jpeg',.9),c.width,c.height);pg.ops.push(`q ${CW.toFixed(2)} 0 0 ${lh.toFixed(2)} ${M} ${(PH-y-lh).toFixed(2)} cm /Im${m.n} Do Q`);pg.im.add(m.n)}
  async function block(el,nodes,own){const c=cs(el),out={r:[],i:[]};collect(nodes,out);const toks=[];let sp=false;
-  for(const r of out.r){if(r.br){toks.push({br:1});sp=false;continue}if(r.t[0]===' ')sp=true;r.t.split(' ').forEach((s,k)=>{if(k>0)sp=true;if(s){toks.push({s,f:r.f,sz:r.sz,col:r.col,sp:sp&&toks.length>0&&!toks[toks.length-1].br});sp=false}})}
+  if(own&&el.tagName==='LI'){const par=el.parentElement,k=par&&par.tagName==='OL'?[...par.children].filter(x=>x.tagName==='LI').indexOf(el)+1:0;out.r.unshift({t:(k?k+'.':'\u2022')+' ',sz:parseFloat(c.fontSize)*.75,f:0,col:rgb(c.color),cc:c.color})}
+  for(const r of out.r){if(r.br){toks.push({br:1});sp=false;continue}if(r.t[0]===' '&&!r.pre)sp=true;r.t.split(' ').forEach((s,k)=>{if(k>0)sp=true;if(s){toks.push({s,f:r.f,sz:r.sz,col:r.col,cc:r.cc,sp:sp&&toks.length>0&&!toks[toks.length-1].br});sp=false}})}
   if(toks.length){const sz0=parseFloat(c.fontSize)*.75,lhv=parseFloat(c.lineHeight),lh=isNaN(lhv)?sz0*1.4:lhv*.75,head=/^H[1-6]$/.test(el.tagName),al=(head&&$('#ch').checked&&/^H[12]$/.test(el.tagName))?'center':({start:'left',left:'left',center:'center',right:'right',end:'right',justify:'justify'}[c.textAlign]||'left'),
-    ind=own?(parseFloat(c.textIndent)||0)*.75:0,mt=own?(parseFloat(c.marginTop)||0)*.75:0,mb=own?(parseFloat(c.marginBottom)||0)*.75:sz0*.8,bb=own&&(BRK.test(c.breakBefore)||c.pageBreakBefore==='always'),ba=own&&(BRK.test(c.breakAfter)||c.pageBreakAfter==='always');
+    [ml,mr]=indent(el),CWl=Math.max(CW*.3,CW-ml-mr),ind=own?(parseFloat(c.textIndent)||0)*.75:0,mt=own?(parseFloat(c.marginTop)||0)*.75:0,mb=own?(parseFloat(c.marginBottom)||0)*.75:sz0*.8,bb=own&&(BRK.test(c.breakBefore)||c.pageBreakBefore==='always'),ba=own&&(BRK.test(c.breakAfter)||c.pageBreakAfter==='always');
    if(!pg||bb||pend){if(!pg||pg.has)np();pend=false}
    const gap=Math.max(pmb,mt);if(head&&y+gap+3*lh>bottom&&pg.has)np();else if(pg.has)y+=gap;
-   const lines=[];let ln=[],lw=0,first=true;const lim=()=>CW-(first?ind:0);
+   const lines=[];let ln=[],lw=0,first=true;const lim=()=>CWl-(first?ind:0);
    for(let t of toks){if(t.br){lines.push({w:ln,lw,br:1});ln=[];lw=0;first=false;continue}
     let spw=t.sp&&ln.length?tw(' ',t.f,t.sz):0,ww=tw(t.s,t.f,t.sz);
-    while(ww>CW&&t.s.length>1){const n=Math.max(1,Math.floor(t.s.length*CW/ww)-1);if(ln.length){lines.push({w:ln,lw});ln=[];lw=0;first=false}lines.push({w:[{...t,s:t.s.slice(0,n),sp:false,x:0,ww:tw(t.s.slice(0,n),t.f,t.sz)}],lw:tw(t.s.slice(0,n),t.f,t.sz)});first=false;t={...t,s:t.s.slice(n)};ww=tw(t.s,t.f,t.sz);spw=0}
+    while(ww>CWl&&t.s.length>1){const n=Math.max(1,Math.floor(t.s.length*CWl/ww)-1);if(ln.length){lines.push({w:ln,lw});ln=[];lw=0;first=false}const a=t.s.slice(0,n),aw=tw(a,t.f,t.sz);lines.push({w:[{...t,s:a,sp:false,ww:aw,spw:0}],lw:aw});first=false;t={...t,s:t.s.slice(n),sp:false};ww=tw(t.s,t.f,t.sz);spw=0}
     if(ln.length&&lw+spw+ww>lim()){lines.push({w:ln,lw});ln=[];lw=0;first=false;spw=0}
     ln.push({...t,spw,ww});lw+=spw+ww}
    if(ln.length)lines.push({w:ln,lw,last:1});
-   lines.forEach((L,i)=>{if(y+lh>bottom)np();const f0=i===0,avail=CW-(f0?ind:0),ms=Math.max(...L.w.map(t=>t.sz),sz0),base=PH-(y+lh*.5+ms*.32);let x=M+(f0?ind:0),ex=0;
-    if(al==='center')x=M+(CW-L.lw)/2;else if(al==='right')x=M+CW-L.lw;else if(al==='justify'&&!L.last&&!L.br&&L.w.length>1)ex=(avail-L.lw)/(L.w.length-1);
-    L.w.forEach((t,k)=>{if(k)x+=t.spw+ex;pg.ops.push(`BT /F${1+(t.f&1)+2*((t.f>>1)&1)} ${t.sz.toFixed(2)} Tf ${t.col} rg ${x.toFixed(2)} ${base.toFixed(2)} Td ${pstr(t.s)} Tj ET`);x+=t.ww});pg.has=true;y+=lh});
+   for(let i=0;i<lines.length;i++){const L=lines[i];if(y+lh>bottom)np();const f0=i===0,avail=CWl-(f0?ind:0),ms=Math.max(...L.w.map(t=>t.sz),sz0),base=PH-(y+lh*.5+ms*.32);let x=M+ml+(f0?ind:0),ex=0;
+    if(al==='center')x=M+ml+(CWl-L.lw)/2;else if(al==='right')x=M+ml+CWl-L.lw;else if(al==='justify'&&!L.last&&!L.br&&L.w.length>1)ex=(avail-L.lw)/(L.w.length-1);
+    const pos=[];L.w.forEach((t,k)=>{if(k)x+=t.spw+ex;pos.push(x);x+=t.ww});
+    if(f0&&/^H[12]$/.test(el.tagName))ol.push({tag:el.tagName,t:toks.filter(t=>!t.br).map(t=>t.s).join(' '),pi:pages.length-1,y});
+    if(L.w.some(t=>NONWIN.test(t.s)))await rline(L,pos,lh,ms);
+    else L.w.forEach((t,k)=>pg.ops.push(`BT /F${1+(t.f&1)+2*((t.f>>1)&1)} ${t.sz.toFixed(2)} Tf ${t.col} rg ${pos[k].toFixed(2)} ${base.toFixed(2)} Td ${pstr(t.s)} Tj ET`));
+    pg.has=true;y+=lh}
    pmb=mb;if(ba)pend=true}
-  for(const im of out.i)await drawImg(im.getAttribute('src'),false)}
+  for(const im of out.i)await drawImg(isrc(im),false)}
  async function walk(el){let buf=[];const flush=async()=>{if(buf.some(n=>n.nodeType===1||n.textContent.trim()))await block(el,buf,false);buf=[]};
-  for(const c of el.childNodes){if(c.nodeType===1&&c.tagName==='IMG'){await flush();await drawImg(c.getAttribute('src'),false)}
-   else if(c.nodeType===1&&isBlk(c)){await flush();if([...c.children].some(k=>k.tagName==='IMG'||isBlk(k)))await walk(c);else await block(c,[...c.childNodes],true)}
+  for(const c of el.childNodes){if(c.nodeType===1&&hid(c))continue;
+   if(c.nodeType===1&&(c.tagName==='IMG'||c.tagName==='image'||c.tagName==='svg'&&c.querySelector('image'))){await flush();await drawImg(isrc(c.tagName==='svg'?c.querySelector('image'):c),false)}
+   else if(c.nodeType===1&&c.tagName==='HR'){await flush();if(!pg)np();y+=8;pg.ops.push(`0.5 w ${M} ${(PH-y).toFixed(2)} m ${PW-M} ${(PH-y).toFixed(2)} l S`);y+=8;pg.has=true}
+   else if(c.nodeType===1&&isBlk(c)){await flush();if([...c.children].some(k=>k.tagName==='IMG'||k.tagName==='HR'||isBlk(k)))await walk(c);else await block(c,[...c.childNodes],true)}
    else if(c.nodeType===1||c.nodeType===3)buf.push(c)}await flush()}
  const secs=[...doc.querySelectorAll('section.doc')];
- for(const [i,s] of secs.entries()){msg(`Laying out pages… ${i+1}/${secs.length}`);
-  if(s.classList.contains('cv')){const im=s.querySelector('img');if(im)await drawImg(im.getAttribute('src'),true);continue}
-  if(pg&&pg.has)np();pend=false;await walk(s);await new Promise(r=>setTimeout(r))}
- msg(`Writing PDF… (${pages.length} pages)`);E.bad=bad;return buildPdf(pages,imgs,PW,PH)}
+ for(const [i,s] of secs.entries()){msg(`Laying out pages\u2026 ${i+1}/${secs.length}`);
+  try{if(s.classList.contains('cv')){const im=s.querySelector('img,image');if(im)await drawImg(isrc(im),true);continue}
+   const hd=s.querySelector('h1,h2,h3'),tx=s.textContent.replace(/\s+/g,' ').trim(),ht=hd?hd.textContent.replace(/\s+/g,' ').trim():'',newPg=!sb||i===0||pend||(ht&&tx.indexOf(ht)<150);
+   if(newPg&&pg&&pg.has)np();if(newPg)pend=false;await walk(s)}catch(e){warn++}
+  await new Promise(r=>setTimeout(r))}
+ const h1=ol.filter(o=>o.tag==='H1'),sel=h1.length>=2?h1:ol.filter(o=>o.tag==='H2').length>=2?ol.filter(o=>o.tag==='H2'):ol;
+ msg(`Writing PDF\u2026 (${pages.length} pages)`);E.bad=bad;E.names=names;E.warn=warn;return buildPdf(pages,imgs,PW,PH,{title:E.title,author:E.author},sel.slice(0,500))}finally{fr.style.width=w0}}
 $('#pr').onclick=async()=>{try{$('#pr').disabled=true;await renderFrame();const blob=await toPdf(),fn=E.base+'.pdf';let d=null;try{d=await claude.use('downloads')}catch{}
- if(d)await d.save({filename:fn,data:blob});else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click()}msg(`Saved ${fn} (${(blob.size/1048576).toFixed(1)} MB)${E.bad?` – ${E.bad} image(s) could not be read and were skipped`:''}`,1)}catch(e){msg('Could not finish: '+(e.message||e.code||e))}finally{$('#pr').disabled=false}};
+ if(d)await d.save({filename:fn,data:blob});else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click()}msg(`Saved ${fn} (${(blob.size/1048576).toFixed(1)} MB)${E.warn?` – ${E.warn} section(s) had problems and were partly skipped`:''}${E.bad?` – ${E.bad} image(s) skipped because the EPUB points to a file that isn't inside it: ${E.names.join(', ')}`:''}`,1)}catch(e){msg('Could not finish: '+(e.message||e.code||e))}finally{$('#pr').disabled=false}};
 const dz=$('#drop');dz.onclick=()=>$('#f').click();$('#f').onchange=e=>e.target.files[0]&&load(e.target.files[0]);
 dz.ondragover=e=>{e.preventDefault();dz.classList.add('on')};dz.ondragleave=()=>dz.classList.remove('on');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('on');e.dataTransfer.files[0]&&load(e.dataTransfer.files[0])};
-</script></body></html>
+
+window.sendToPdf=o=>{window.showTab('pdf');load({name:o.fn,arrayBuffer:()=>o.blob.arrayBuffer()})};
+
+})();</script>
+</body></html>
